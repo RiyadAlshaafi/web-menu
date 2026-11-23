@@ -178,6 +178,13 @@ describe("BillScreen", () => {
 });
 
 describe("live updates and refetching", () => {
+  it("blocks ordering with a maintenance message after the cafe starts moving", async () => {
+    vi.useFakeTimers();
+    mockApi((url) => url.includes("/status") ? err("cafe_maintenance") : ok(tabWith("ready")));
+    await renderGuest(<MenuScreen />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(screen.getAllByText(/temporarily closed for maintenance/i).length).toBeGreaterThan(0);
+  });
   it("refreshes the tab on a table ping and the menu on a menu ping", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co/");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "sb_publishable_x");
@@ -190,14 +197,14 @@ describe("live updates and refetching", () => {
       url.includes("/menu") ? ok(renamed) : url.includes("/status") ? ok(open) : ok(tabWith("ready")),
     );
     const view = await renderGuest(<TabScreen />, { tab: tabWith("received") });
-    await waitFor(() => expect(live.handlers.map((h) => h.topic).sort()).toEqual(["cafe:cafe-1", `guest:${SLUG}`]));
+    await waitFor(() => expect(live.handlers.map((h) => h.topic).sort()).toEqual([`guest:${SLUG}`, "menu:cafe-1"]));
     const fire = (topic: string, table: string) => live.handlers.find((h) => h.topic === topic)!.cb({ payload: { table } });
 
     act(() => fire(`guest:${SLUG}`, "orders"));
     await screen.findByRole("list", { name: /Ready/i });
 
-    act(() => fire("cafe:cafe-1", "shifts")); // not a menu table
-    act(() => fire("cafe:cafe-1", "menu_items"));
+    act(() => fire("menu:cafe-1", "shifts")); // not a menu table: ignored even if it came
+    act(() => fire("menu:cafe-1", "menu_items"));
     await screen.findByText("Green Tea");
     expect(calls.filter((c) => c.url.includes("/menu"))).toHaveLength(1);
     // A ping reloads under a stamp, so the edge cache cannot hand back the menu from before the change.
@@ -210,7 +217,7 @@ describe("live updates and refetching", () => {
       bottomBarColor: "#F4ECE2",
       cardColor: "#FFF2D8",
     });
-    act(() => fire("cafe:cafe-1", "restaurants"));
+    act(() => fire("menu:cafe-1", "restaurants"));
     const theme = (view.container.firstElementChild as HTMLElement).style;
     await waitFor(() => expect(theme.getPropertyValue("--brand-header")).toBe("#173D27"));
     expect(theme.getPropertyValue("--brand-button")).toBe("#442266");
@@ -218,7 +225,7 @@ describe("live updates and refetching", () => {
     expect(theme.getPropertyValue("--brand-bottom-bar")).toBe("#F4ECE2");
     expect(theme.getPropertyValue("--brand-dish-card")).toBe("#FFF2D8");
 
-    act(() => fire("cafe:cafe-1", "cashier_presence"));
+    act(() => fire("menu:cafe-1", "cashier_presence"));
     await waitFor(() => expect(calls.some((c) => c.url.includes("/status"))).toBe(true));
     view.unmount();
     expect(live.removed).toBeGreaterThan(0);
@@ -233,7 +240,7 @@ describe("live updates and refetching", () => {
     });
     await screen.findByRole("list", { name: /Ready/i });
     expect(calls.map((c) => new URL(c.url, "http://x").pathname).sort()).toEqual(
-      ["/api/guest/claim", "/api/guest/claim", "/api/guest/status", "/api/guest/tab", "/api/guest/visit"],
+      ["/api/guest/claim", "/api/guest/claim", "/api/guest/route", "/api/guest/status", "/api/guest/tab", "/api/guest/visit"],
     );
   });
 

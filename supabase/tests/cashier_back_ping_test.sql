@@ -33,7 +33,7 @@ begin
   execute 'set local role anon';
   r := public.cashier_heartbeat_v2('1.0.0');
   execute 'reset role';
-  select count(*) into n from realtime.sent_for_tests where payload->>'table' = 'cashier_presence';
+  select count(*) into n from realtime.sent_for_tests where topic = 'cafe:' || rid and payload->>'table' = 'cashier_presence';
   assert n = 1, 'no ping while already online, got ' || n;
 
   -- ------------------------------------------------ offline, then back
@@ -41,7 +41,7 @@ begin
   execute 'set local role anon';
   r := public.cashier_heartbeat_v2('1.0.0');
   execute 'reset role';
-  select count(*) into n from realtime.sent_for_tests where payload->>'table' = 'cashier_presence';
+  select count(*) into n from realtime.sent_for_tests where topic = 'cafe:' || rid and payload->>'table' = 'cashier_presence';
   assert n = 2, 'a ping when the cashier comes back, got ' || n;
 
   raise notice 'cashier_back_ping_test: all checks passed';

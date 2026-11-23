@@ -102,6 +102,7 @@ export function GuestProvider({
   const [tab, setTab] = useState<Tab | null>(initialTab);
   const [checked, setLocation] = useState<LocationState>("off");
   const [toast, setToast] = useState<string | null>(null);
+  const [maintenance, setMaintenance] = useState(false);
   const cartRaw = useStoredRaw("local", cartKey(slug));
   const hadOrderKey = `tawla-had-order:${slug}`;
   const hadOrder = useStoredRaw("session", hadOrderKey) === "1" || Boolean(tab?.order);
@@ -163,7 +164,12 @@ export function GuestProvider({
 
   const refreshStatus = useCallback(async () => {
     const result = await api.status(slug);
-    if (result.ok) setStatus(result.data);
+    if (result.ok) {
+      setMaintenance(false);
+      setStatus(result.data);
+    } else if (result.error.code === "cafe_maintenance") {
+      setMaintenance(true);
+    }
   }, [slug]);
 
   // The first phone at a table owns it and may order; the others only look. Unknown (null) until
@@ -232,14 +238,14 @@ export function GuestProvider({
     };
     let unsubscribe = () => {};
     const start = () => {
-      unsubscribe = subscribeLive([`guest:${slug}`, `cafe:${menu.cafe.id}`], (ping) => {
+      unsubscribe = subscribeLive([`guest:${slug}`, `menu:${menu.cafe.id}`], (ping) => {
         if (ping.topic.startsWith("guest:")) {
           debounce("tab", () => void refreshTab());
           // The table was paid or cleared: a phone that could only look may own it now.
           if (roleRef.current === "viewer") debounce("claim", () => void claimTable());
         } else if (MENU_TABLES.has(ping.table)) debounce("menu", () => void refreshMenu(true));
         if (ping.table === "restaurants" || ping.table === "cashier_presence") debounce("status", () => void refreshStatus());
-      });
+      }, slug);
     };
     // After first paint and idle, so Realtime stays out of the critical path.
     const idle = typeof window.requestIdleCallback === "function"
@@ -317,9 +323,10 @@ export function GuestProvider({
   const orderingOpen = status?.orderingOpen ?? true;
   const locationOk = location === "off" || location === "allowed";
   const viewOnly = role === "viewer";
-  const canPlaceOrder = !viewOnly && orderingOpen && locationOk && !(locationEnabled && location === "off");
+  const canPlaceOrder = !maintenance && !viewOnly && orderingOpen && locationOk && !(locationEnabled && location === "off");
 
   const blockedMessage = useMemo(() => {
+    if (maintenance) return t(lang, "guestMaintenance");
     if (viewOnly) return t(lang, "guestViewOnly");
     if (!orderingOpen) return t(lang, "guestOrderingPaused");
     switch (location) {
@@ -336,11 +343,12 @@ export function GuestProvider({
       default:
         return null;
     }
-  }, [lang, location, locationEnabled, orderingOpen, viewOnly]);
+  }, [lang, location, locationEnabled, maintenance, orderingOpen, viewOnly]);
 
   // ---------------------------------------------------------------- actions
   const fail = useCallback(
     (error: { code: string; items?: string[] }) => {
+      if (error.code === "cafe_maintenance") setMaintenance(true);
       if (error.code === "cashier_offline") setStatus((s) => (s ? { ...s, orderingOpen: false } : s));
       if (error.code === "not_table_owner") setRole("viewer");
       if (error.code === "too_far") setLocation("tooFar");
