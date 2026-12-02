@@ -22,7 +22,7 @@ describe("cafe routing", () => {
     expect(JSON.parse(calls[0].init!.body as string)).toEqual({ p_qr_slug: SLUG });
     expect(calls[1].url).toBe("https://target.supabase.co/rest/v1/rpc/guest_call_staff");
     expect(new Headers(calls[1].init!.headers).get("apikey")).toBe("sb_publishable_target");
-    expect(calls.every((call) => call.init?.redirect === "error")).toBe(true);
+    expect(calls.every((call) => call.init?.redirect === "manual")).toBe(true);
   });
 
   it.each(["preparing", "frozen"])("blocks writes while %s without contacting the destination", async (state) => {

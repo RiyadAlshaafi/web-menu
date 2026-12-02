@@ -14,7 +14,7 @@ export async function resolveGuestRoute(slug: string): Promise<CafeRoute> {
       headers: { apikey: main.key, "Content-Type": "application/json", ...(main.key.split(".").length === 3 ? { Authorization: `Bearer ${main.key}` } : {}) },
       body: JSON.stringify({ p_qr_slug: slug }),
       cache: "no-store",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });
     const body: unknown = await response.json();

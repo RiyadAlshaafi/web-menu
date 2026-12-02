@@ -47,7 +47,7 @@ export async function callRpc(name: RpcName, args: Record<string, unknown>, visi
       headers,
       body: JSON.stringify(args),
       cache: "no-store",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
