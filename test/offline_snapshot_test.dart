@@ -51,7 +51,7 @@ void main() {
       'cashiers': [
         {'id': 'k1', 'name': 'Sara', 'initials': 'S', 'role': 'cashier', 'usesDevice': false},
         {'id': 'k2', 'name': 'Omar', 'initials': 'O', 'role': 'server', 'usesDevice': true},
-      ],
+      ],      'openOrders': [],
     };
     db.applyOfflineSnapshot(Map<String, dynamic>.from(jsonDecode(jsonEncode(saved)) as Map));
     expect(jsonDecode(jsonEncode(db.offlineSnapshot())), saved);
