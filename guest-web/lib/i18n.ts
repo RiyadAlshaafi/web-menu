@@ -102,6 +102,9 @@ const en = {
   guestContactMap: "Open in maps",
   guestFollowUs: "Follow us",
   guestSocialOn: "{cafe} on {site}",
+  guestDarkMode: "Dark mode",
+  guestLightMode: "Light mode",
+  guestOtherLang: "العربية",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -202,6 +205,9 @@ const ar: Record<TextKey, string> = {
   guestContactMap: "افتح في الخرائط",
   guestFollowUs: "تابعنا",
   guestSocialOn: "{cafe} على {site}",
+  guestDarkMode: "الوضع الداكن",
+  guestLightMode: "الوضع الفاتح",
+  guestOtherLang: "English",
 };
 
 const dictionaries: Record<Lang, Record<TextKey, string>> = { en, ar };

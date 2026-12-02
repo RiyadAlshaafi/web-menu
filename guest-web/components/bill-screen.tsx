@@ -73,7 +73,7 @@ export function BillScreen() {
                 <Row label={text("guestVatIncluded")} value="—" />
                 <div className="mt-1 flex items-baseline">
                   <span className="flex-1 text-base font-extrabold">{text("guestTotalDue")}</span>
-                  <span className="text-2xl font-extrabold text-brand-header">{money(total, lang)}</span>
+                  <span className="text-2xl font-extrabold text-header-ink">{money(total, lang)}</span>
                 </div>
               </>
             )}
@@ -89,7 +89,7 @@ export function BillScreen() {
                 id="pay"
                 value={types.some((t) => t.id === order.paymentTypeId) ? (order.paymentTypeId ?? "") : ""}
                 onChange={(event) => event.target.value && void setPaymentType(event.target.value)}
-                className="min-h-[56px] w-full appearance-none rounded-[14px] border-2 border-border bg-white ps-4 pe-10 text-base font-bold text-ink focus:border-brand-ink"
+                className="min-h-[56px] w-full appearance-none rounded-[14px] border-2 border-border bg-dish-card ps-4 pe-10 text-base font-bold text-ink focus:border-brand-ink"
               >
                 <option value="" disabled>
                   {text("guestPayLabel")}

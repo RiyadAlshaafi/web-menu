@@ -99,7 +99,7 @@ export function ContactButton({ contact }: { contact: CafeContact | undefined })
       type="button"
       onClick={jump}
       aria-label={text("guestFindUs")}
-      className="grid size-11 shrink-0 place-items-center rounded-full bg-on-header/15 transition-transform active:scale-95"
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-on-header/15 transition-transform active:scale-95"
     >
       <PhoneGlyph />
     </button>

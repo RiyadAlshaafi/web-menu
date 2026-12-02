@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cartCount, cartKey, cartLines, cartTotal, loadCart, prune, setQty as setCartQty, add as addToCart, type Cart, type CartLine } from "@/lib/cart";
 import { api } from "@/lib/client/api";
-import { brand, brandStyle } from "@/lib/color";
+import { THEME_COOKIE, themeStyle, type Mode } from "@/lib/theme";
 import { isFresh, pingStamp } from "@/lib/client/freshness";
 import { MENU_TABLES, subscribeLive } from "@/lib/client/live";
 import { errorText } from "@/lib/client/messages";
@@ -45,6 +45,11 @@ type Guest = {
   refreshTab: () => Promise<void>;
   toast: string | null;
   showToast: (message: string) => void;
+  /** Light shows the cafe's own colors; dark keeps its header and buttons on dark surfaces. */
+  mode: Mode;
+  toggleMode: () => void;
+  /** Reloads the page in the other language; the cart is kept (it lives in this browser). */
+  switchLang: () => void;
 };
 
 export type OrderLine = { menuItemId: string; qty: number; on?: string[] };
@@ -80,6 +85,7 @@ export function GuestProvider({
   initialMenu,
   initialStatus,
   initialTab,
+  initialMode = "light",
   children,
 }: {
   slug: string;
@@ -87,8 +93,10 @@ export function GuestProvider({
   initialMenu: Menu;
   initialStatus: GuestStatus | null;
   initialTab: Tab | null;
+  initialMode?: Mode;
   children: ReactNode;
 }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [menu, setMenu] = useState(initialMenu);
   const [status, setStatus] = useState<GuestStatus | null>(initialStatus);
   const [tab, setTab] = useState<Tab | null>(initialTab);
@@ -403,6 +411,20 @@ export function GuestProvider({
     await refreshTab();
   }, [fail, refreshTab, slug]);
 
+  const toggleMode = useCallback(() => {
+    setMode((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+      return next;
+    });
+  }, []);
+
+  const switchLang = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang === "ar" ? "en" : "ar");
+    window.location.replace(url.toString());
+  }, [lang]);
+
   const value: Guest = {
     slug,
     lang,
@@ -430,12 +452,14 @@ export function GuestProvider({
     refreshTab,
     toast,
     showToast,
+    mode,
+    toggleMode,
+    switchLang,
   };
 
-  const { headerColor, buttonColor, backgroundColor, bottomBarColor, cardColor } = menu.cafe;
   return (
     <GuestContext.Provider value={value}>
-      <div className="min-h-dvh bg-page" style={brandStyle(brand(headerColor, buttonColor, backgroundColor, bottomBarColor, cardColor))}>
+      <div className="min-h-dvh bg-page text-ink" data-mode={mode} style={themeStyle(menu.cafe, mode)}>
         {children}
       </div>
     </GuestContext.Provider>

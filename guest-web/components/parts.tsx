@@ -57,7 +57,7 @@ export function GuestHeader({
 }
 
 export function GuestCard({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`w-full rounded-[18px] bg-white p-[18px] ${className}`}>{children}</section>;
+  return <section className={`w-full rounded-[18px] bg-dish-card p-[18px] ${className}`}>{children}</section>;
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
@@ -104,8 +104,8 @@ export function TawlaMark({ size = 18 }: { size?: number }) {
     <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true">
       {corners.map(([x, y]) => (
         <g key={`${x}-${y}`}>
-          <rect x={x} y={y} width="36" height="36" rx="10" fill="none" stroke="#1B3A4B" strokeWidth={simple ? 12 : 9} />
-          {!simple && <rect x={x + 11} y={y + 11} width="14" height="14" rx="4" fill="#1B3A4B" />}
+          <rect x={x} y={y} width="36" height="36" rx="10" fill="none" style={{ stroke: "var(--tawla-mark, #1B3A4B)" }} strokeWidth={simple ? 12 : 9} />
+          {!simple && <rect x={x + 11} y={y + 11} width="14" height="14" rx="4" style={{ fill: "var(--tawla-mark, #1B3A4B)" }} />}
         </g>
       ))}
       {simple ? (
@@ -128,7 +128,7 @@ export function PoweredBy({ label }: { label: string }) {
       <span>{label}</span>
       <span dir="ltr" className="flex items-center gap-[7px]" role="img" aria-label="Tawla">
         <TawlaMark size={18} />
-        <span aria-hidden="true" className="font-[family-name:var(--font-jakarta)] text-xs font-extrabold tracking-[-0.05em] text-[#1B3A4B]">
+        <span aria-hidden="true" className="font-[family-name:var(--font-jakarta)] text-xs font-extrabold tracking-[-0.05em] text-[var(--tawla-mark,#1B3A4B)]">
           Tawla
         </span>
       </span>

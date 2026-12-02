@@ -115,6 +115,29 @@ describe("MenuScreen", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("switches to dark mode from the top bar and remembers it", async () => {
+    mockApi(() => ok(tabEmpty));
+    const view = await renderGuest(<MenuScreen />);
+    const wrapper = view.container.firstElementChild as HTMLElement;
+    expect(wrapper.dataset.mode).toBe("light");
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Dark mode" }));
+    expect(wrapper.dataset.mode).toBe("dark");
+    expect(wrapper.style.getPropertyValue("--color-ink")).toBe("#F3F1ED");
+    expect(document.cookie).toContain("tawla-theme=dark");
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "Light mode" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Light mode" }));
+    expect(wrapper.dataset.mode).toBe("light");
+  });
+
+  it("offers the other language in the top bar", async () => {
+    mockApi(() => ok(tabEmpty));
+    await renderGuest(<MenuScreen />);
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "العربية" })).toHaveTextContent("ع");
+    cleanup();
+    await renderGuest(<MenuScreen />, { lang: "ar" });
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "English" })).toHaveTextContent("EN");
+  });
+
   it("adds to the cart, reviews and sends the order, then opens the tab", async () => {
     const calls = mockApi((url) =>
       url.includes("/order") ? ok({ orderId: "o1", round: 1 }) : ok(tabWith("received")),

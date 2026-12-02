@@ -24,6 +24,8 @@
   --color-bottom-bar: var(--brand-bottom-bar, #ffffff);
   --color-dish-card: var(--brand-dish-card, #ffffff);
   --color-brand-header: var(--brand-header, #1b3a4b);
+  /* The header color used as text on the page (prices); lighter in dark mode so it reads. */
+  --color-header-ink: var(--brand-header-ink, var(--brand-header, #1b3a4b));
   --color-on-header: var(--brand-on-header, #ffffff);
   --color-brand: var(--brand-button, #ba5333);
   --color-on-brand: var(--brand-on-button, #ffffff);

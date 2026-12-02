@@ -46,7 +46,7 @@ function StatusSteps({ status }: { status: string }) {
                 {done ? <Icon name="check" size={15} /> : index + 1}
               </span>
             </div>
-            <span className={`mt-1 text-center text-xs font-bold ${reached ? "text-ink" : "text-[#5f6d75]"}`}>{label}</span>
+            <span className={`mt-1 text-center text-xs font-bold ${reached ? "text-ink" : "text-muted"}`}>{label}</span>
           </li>
         );
       })}
@@ -149,7 +149,7 @@ export function TabScreen() {
               ))}
               <div className="flex border-t border-line pt-2.5">
                 <span className="flex-1 text-[15px] font-bold">{text("guestKitchenTicketTotal")}</span>
-                <span className="text-[15px] font-extrabold text-brand-header">{money(total, lang)}</span>
+                <span className="text-[15px] font-extrabold text-header-ink">{money(total, lang)}</span>
               </div>
             </GuestCard>
             <div className="flex gap-2.5">

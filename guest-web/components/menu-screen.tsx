@@ -149,7 +149,7 @@ function FilterChip({ label, selected, onPick }: { label: string; selected: bool
       aria-pressed={selected}
       onClick={(event) => onPick(event.currentTarget)}
       className={`press min-h-[44px] shrink-0 rounded-[20px] border-[1.5px] px-4 text-sm font-bold whitespace-nowrap ${
-        selected ? "border-brand bg-brand text-on-brand" : "border-border bg-white text-ink"
+        selected ? "border-brand bg-brand text-on-brand" : "border-border bg-dish-card text-ink"
       }`}
     >
       {label}
@@ -161,7 +161,7 @@ function Price({ item, size }: { item: MenuItem; size: number }) {
   const { lang } = useGuest();
   if (!hasDiscount(item)) {
     return (
-      <span className="font-extrabold whitespace-nowrap text-brand-header" style={{ fontSize: size }}>
+      <span className="font-extrabold whitespace-nowrap text-header-ink" style={{ fontSize: size }}>
         {money(item.salePrice, lang)}
       </span>
     );
@@ -432,7 +432,7 @@ function CartBar({ onOpen }: { onOpen: () => void }) {
         }}
         aria-disabled={!canPlaceOrder || undefined}
         className={`press flex min-h-[60px] w-full items-center gap-2.5 rounded-2xl px-[18px] shadow-[0_4px_12px_rgba(0,0,0,0.16)] ${
-          canPlaceOrder ? "bg-brand text-on-brand" : "bg-[#e9e7e3] text-ink/60"
+          canPlaceOrder ? "bg-brand text-on-brand" : "bg-key text-ink/60"
         }`}
       >
         <span className="min-w-0 flex-1 truncate text-start text-sm font-bold">
@@ -535,7 +535,7 @@ function DishSheet({ item, onClose }: { item: MenuItem; onClose: () => void }) {
               type="button"
               onClick={close}
               aria-label={text("close")}
-              className="press absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-ink shadow-sm"
+              className="press absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-dish-card/90 text-ink shadow-sm"
             >
               <Icon name="close" size={20} />
             </button>
@@ -672,7 +672,7 @@ function VerifySheet({ onClose }: { onClose: () => void }) {
                       <ChoiceNotes choices={lineChoices(item, on)} lang={lang} />
                       <p className="font-extrabold">{money(linePrice(item, on) * qty, lang)}</p>
                     </div>
-                    <div className="flex items-center rounded-full bg-white" role="group" aria-label={name}>
+                    <div className="flex items-center rounded-full bg-dish-card" role="group" aria-label={name}>
                       <button
                         type="button"
                         aria-label={text("decrease")}
