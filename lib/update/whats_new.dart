@@ -17,6 +17,26 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
+  '2.9.12': {
+    'en': ReleaseNotes(
+      added: [
+        'Add your phone, WhatsApp, address, map link and social accounts in Settings; guests see them at the bottom of the QR menu',
+      ],
+      fixed: [
+        'Guests can pull a dish down to close it and go back to the menu',
+        'The first ingredient and extra of a dish now show properly on the QR menu',
+      ],
+    ),
+    'ar': ReleaseNotes(
+      added: [
+        'أضف الهاتف وواتساب والعنوان ورابط الخريطة وحسابات التواصل من الإعدادات؛ تظهر للزبائن أسفل قائمة الـ QR',
+      ],
+      fixed: [
+        'يمكن للزبون سحب الطبق للأسفل لإغلاقه والعودة إلى القائمة',
+        'أول مكوّن وأول إضافة في الطبق يظهران الآن بشكل صحيح في قائمة الـ QR',
+      ],
+    ),
+  },
   '2.8.6': {
     'en': ReleaseNotes(
       added: [
