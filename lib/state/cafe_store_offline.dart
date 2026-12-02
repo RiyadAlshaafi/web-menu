@@ -52,11 +52,33 @@ extension CafeStoreOffline on CafeStore {
     final orderIds = orders.map((o) => o.id).toSet();
     final expenseIds = expenses.map((e) => e.id).toSet();
     final shiftIds = shifts.map((s) => s.id).toSet();
-    for (final item in _localItems) {
+    for (final item in [..._localItems]..sort((a, b) => a.createdAt.compareTo(b.createdAt))) {
       final local = item.payload['local'];
       if (local is! Map) continue;
       final data = Map<String, dynamic>.from(local);
       switch (item.kind) {
+        case 'table_round':
+          if ((item.payload['params'] as Map)['p_restaurant_id'] != db.restaurantId) continue;
+          final saved = CafeOrder.fromJson(Map<String, dynamic>.from(data['order'] as Map));
+          final existing = openOrderFor(saved.tableId);
+          final merged = existing == null ? saved : CafeOrder.fromJson(existing.toJson());
+          if (existing != null) {
+            merged.lines.addAll([
+              for (final line in saved.lines)
+                OrderLine.fromJson({...line.toJson(), 'round': existing.latestRound + 1}),
+            ]);
+          }
+          orders = [for (final order in orders) if (order.id != merged.id) order, merged];
+          final table = tables.where((table) => table.id == saved.tableId).firstOrNull;
+          if (table?.status == TableStatus.free) {
+            tables = [
+              for (final current in tables)
+                if (current.id == saved.tableId)
+                  CafeTable.fromJson({...current.toJson(), 'status': TableStatus.dining.name})
+                else
+                  current,
+            ];
+          }
         case 'takeout':
           final payment = Payment.fromJson(Map<String, dynamic>.from(data['payment'] as Map));
           final order = CafeOrder.fromJson(Map<String, dynamic>.from(data['order'] as Map));
@@ -79,8 +101,74 @@ extension CafeStoreOffline on CafeStore {
     }
   }
 
-  /// The till shows only takeout and shifts: it started offline, or the connection dropped while signed in.
+  /// The till started offline or lost its connection while signed in.
   bool get offlineLook => offlineSession || isOffline;
+
+  bool get queuesTableOrders => !db.isLocal && offline != null && offlineLook;
+
+  bool hasQueuedTableOrders(String tableId) => _localItems.any((item) =>
+      item.kind == 'table_round' &&
+      (item.payload['params'] as Map)['p_restaurant_id'] == db.restaurantId &&
+      (item.payload['params'] as Map)['p_table_id'] == tableId);
+
+  void _refreshQueuedTableOrders() {
+    final drafts = carts;
+    _hydrateOperational();
+    carts = drafts;
+  }
+
+  Future<void> _queueTableRound(String tableId, List<OrderLine> lines) async {
+    final sync = offline;
+    final restaurant = db.restaurantId;
+    if (sync == null || !sync.acceptingWork || restaurant == null || db.cafeMoveBlocked) {
+      throw StateError(ErrorCodes.network);
+    }
+    final table = diningTables.where((table) => table.id == tableId).firstOrNull;
+    if (table == null || lines.isEmpty) throw StateError(ErrorCodes.cartEmpty);
+    final created = DateTime.now().toUtc();
+    final id = Secrets.id();
+    final order = CafeOrder(
+      id: id,
+      tableId: tableId,
+      tableNumber: table.number,
+      status: OrderStatus.preparing,
+      createdAt: created,
+      lines: [
+        for (final line in lines)
+          OrderLine.fromJson({...line.toJson(), 'id': Secrets.id(), 'round': 1}),
+      ],
+    );
+    final item = OutboxItem(
+      id: id,
+      kind: 'table_round',
+      createdAt: created,
+      payload: {
+        'params': {
+          'p_client_id': id,
+          'p_restaurant_id': restaurant,
+          'p_cashier_id': currentCashier?.id,
+          'p_table_id': tableId,
+          'p_lines': [
+            for (final line in lines)
+              {
+                'menu_item_id': line.menuItemId,
+                'qty': line.qty,
+                if (line.choices.isNotEmpty)
+                  'on': onIdsFor(menuItems.firstWhere((item) => item.id == line.menuItemId).options, line.choices).toList(),
+              },
+          ],
+        },
+        'local': {'order': order.toJson()},
+      },
+    );
+    try {
+      await sync.enqueue(item);
+    } catch (error, stackTrace) {
+      reportError('save offline table order', error, stackTrace);
+      throw StateError(ErrorCodes.failed);
+    }
+    _keepLocal(item);
+  }
 
   void _startCashierPulse() {
     _cashierPulse?.cancel();
@@ -124,6 +212,8 @@ extension CafeStoreOffline on CafeStore {
   /// Every 30 s (the server counts a cashier online for 75 s): tell the server a cashier is here, upload waiting work, keep numbers in stock.
   Future<void> _pulse() async {
     if ((authKind != AuthKind.cashier && authKind != AuthKind.waiter) || db.client == null) return;
+    await checkCafeMove();
+    if (offline?.uploadsPaused == true || const ['frozen', 'moved', 'receiving'].contains(db.cafeMoveState)) return;
     // A waiter device has no offline work to upload.
     final sync = authKind == AuthKind.waiter ? null : offline;
     if (sync == null) {
@@ -140,7 +230,8 @@ extension CafeStoreOffline on CafeStore {
     if (!sync.online) return;
     if (!offlineSession && await sync.dropIdleUnassignedShifts() > 0) await _reloadLocalItems();
     await _uploadNow();
-    await sync.topUp();
+    if (!db.cafeMoveBlocked) await sync.topUp();
+    await checkCafeMove();
     await _saveSnapshot();
     if (wasOffline) await syncFromDisk();
   }
@@ -189,8 +280,22 @@ extension CafeStoreOffline on CafeStore {
     required String? paymentTypeId,
     required Cashier? cashier,
     required CashShift shift,
+    String? reissueOf,
   }) async {
     final sync = offline!;
+    final id = Secrets.id();
+    // Online, the server numbers the sale from the same live counters as table bills, so
+    // takeout and tables share one sequence. Reserved numbers are only for offline sales.
+    if (sync.online) {
+      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id, reissueOf: reissueOf);
+      if (error == null) {
+        await syncFromDisk();
+        return null;
+      }
+      // Only a dropped connection falls back to an offline sale. It keeps the same id, so if
+      // the server did record the sale, the later upload is seen as a duplicate.
+      if (error != ErrorCodes.network) return error;
+    }
     var number = await sync.takeNumber();
     if (number == null && sync.online) {
       await sync.topUp();
@@ -199,13 +304,12 @@ extension CafeStoreOffline on CafeStore {
     if (number == null) {
       if (!sync.online) return l10n.offlineNoNumbers;
       // Online but no numbers could be reserved: fall back to the plain online sale.
-      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId);
+      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id);
       if (error != null) return error;
       await syncFromDisk();
       return null;
     }
     final reserved = number;
-    final id = Secrets.id();
     final paidAt = DateTime.now().toUtc();
     final localOrders = <CafeOrder>[];
     final localPayments = <Payment>[];
@@ -407,11 +511,11 @@ extension CafeStoreOffline on CafeStore {
     canStartOffline = true;
   }
 
-  /// Starts selling without internet: takeout and expenses only, no cashier until the connection returns.
+  /// Starts taking orders and recording expenses before a cashier can sign in.
   /// The offline shift is saved for upload first, with no cashier yet; whoever is chosen after the
   /// connection returns gets the shift and everything sold on it.
   Future<void> startOfflineSession() async {
-    if (!canStartOffline || belowMinVersion) return;
+    if (!canStartOffline || belowMinVersion || db.cafeMoveBlocked) return;
     db.offlineMode = true;
     stopLiveSync();
     _hydrateOperational();

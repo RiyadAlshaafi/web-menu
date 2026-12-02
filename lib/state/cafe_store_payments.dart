@@ -113,6 +113,7 @@ extension CafeStorePayments on CafeStore {
     bool applyService = true,
     String? paymentTypeId,
   }) async {
+    if (queuesTableOrders || hasQueuedTableOrders(tableId)) return l10n.errNetwork;
     final cashier = currentCashier;
     final shift = currentShift ?? openShift;
     if (cashier == null || shift == null) return l10n.errCashierSignInFirst;
@@ -147,6 +148,9 @@ extension CafeStorePayments on CafeStore {
     bool applyService = true,
     String? paymentTypeId,
   }) async {
+    if (queuesTableOrders || hasQueuedTableOrders(tableId)) {
+      return (error: l10n.errNetwork, payment: null);
+    }
     final cashier = currentCashier;
     final shift = currentShift ?? openShift;
     if (cashier == null || shift == null) return (error: l10n.errCashierSignInFirst, payment: null);
@@ -320,6 +324,62 @@ extension CafeStorePayments on CafeStore {
     await syncFromDisk();
     notifyListeners();
     return null;
+  }
+
+  /// Every part of [payment]'s split bill, oldest first; just [payment] when it was not split.
+  List<Payment> splitParts(Payment payment) {
+    final group = payment.splitGroup;
+    if (group == null) return [payment];
+    return payments.where((p) => p.splitGroup == group).toList()..sort((a, b) => a.paidAt.compareTo(b.paidAt));
+  }
+
+  /// The other parts of [payment]'s split bill that still count (not voided).
+  List<Payment> liveSplitSiblings(Payment payment) =>
+      [for (final part in splitParts(payment)) if (part.id != payment.id && !part.isVoided) part];
+
+  /// Voids every live part of [payment]'s split bill. Null on success, else a message.
+  Future<String?> voidSplitBill(Payment payment, String reason) async {
+    final parts = [for (final part in splitParts(payment)) if (!part.isVoided) part];
+    if (parts.isEmpty) return l10n.voidAlreadyDone;
+    if (parts.any((part) => !canVoid(part))) return l10n.voidNotAllowed;
+    if (reason.trim().isEmpty) return l10n.voidReasonRequired;
+    final failure = await db.voidPaymentGroup(payment.id, reason.trim());
+    if (failure != null) {
+      if (_sessionExpired(failure)) return failure;
+      return switch (failure) {
+        'reason required' => l10n.voidReasonRequired,
+        'already voided' => l10n.voidAlreadyDone,
+        'not_found' || 'shift closed' => l10n.voidNotAllowed,
+        _ => failure,
+      };
+    }
+    await syncFromDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Whether [payment] can be rung again under its order number: voided today, by this cashier,
+  /// with its dishes loaded, and not re-rung already.
+  bool canReissue(Payment payment) {
+    if (!payment.isVoided || payment.shiftOrderNumber == null || currentCashier == null) return false;
+    if (formatTripoliDate(payment.paidAt) != formatTripoliDate(DateTime.now())) return false;
+    if (payments.any((p) => p.reissueOf == payment.id)) return false;
+    return saleLines(payment).isNotEmpty;
+  }
+
+  /// Puts [payment]'s dishes on the takeout ticket; paying it keeps [payment]'s order number.
+  void startReissue(Payment payment) {
+    takeoutTicket
+      ..clear()
+      ..addAll([for (final line in saleLines(payment)) line.withQty(line.qty)]);
+    takeoutReissue = payment;
+    notifyListeners();
+  }
+
+  void cancelReissue() {
+    if (takeoutReissue == null) return;
+    takeoutReissue = null;
+    notifyListeners();
   }
 
   /// The dishes of [payment]'s order, for refunding; empty when the order is not loaded.

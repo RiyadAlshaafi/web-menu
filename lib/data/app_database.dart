@@ -14,9 +14,11 @@ import '../core/sales_report.dart';
 import '../models/models.dart';
 import '../printing/takeout_receipt.dart';
 import '../offline/offline_sync.dart' show isNetworkError;
+import '../offline/outbox_store.dart';
 import '../core/time_format.dart';
 import '../core/report_error.dart';
 import 'error_codes.dart';
+import 'cafe_route.dart';
 import 'image_shrink.dart';
 import 'local_env.dart' if (dart.library.io) 'local_env_io.dart';
 import 'local_state_store.dart';
@@ -76,6 +78,31 @@ class AppDatabase {
   static String _serverUrl = '';
   static String _serverKey = '';
 
+  static String get mainSupabaseUrl =>
+      (_compiledUrl.trim().isNotEmpty ? _compiledUrl : _fileUrl).trim().replaceAll(RegExp(r'/+$'), '');
+  static String get mainSupabaseKey => (_compiledAnonKey.trim().isNotEmpty ? _compiledAnonKey : _fileAnonKey).trim();
+  static const _routePrefKey = 'device_cafe_route_v1';
+  static const _routeSignInKey = 'device_cafe_route_fresh_sign_in_v1';
+  CafeRoute? cafeRoute;
+  int _originServerId = 1;
+  int? _originSlot;
+  String _originUrl = '';
+  String? _clientOrigin;
+  String cafeMoveState = 'active';
+  String? cafeMoveJobId;
+  String? cafeMoveBlock;
+  bool get cafeMoveBlocked => cafeMoveBlock != null || cafeMoveState != 'active';
+
+  void acceptCafeMoveStatus(Map<dynamic, dynamic> result) {
+    final state = result['state'];
+    if (result['ok'] != true || !const ['active', 'preparing', 'frozen', 'moved', 'receiving'].contains(state)) {
+      return;
+    }
+    cafeMoveState = state as String;
+    cafeMoveJobId = result['job_id'] as String?;
+    if (state == 'moved') cafeMoveBlock = 'restart';
+  }
+
   static String get _rawSupabaseUrl {
     if (_serverUrl.isNotEmpty) return _serverUrl;
     if (_compiledUrl.trim().isNotEmpty) return _compiledUrl.trim();
@@ -107,6 +134,7 @@ class AppDatabase {
   Timer? _liveRefresh;
   RealtimeChannel? _syncChannel;
   RealtimeChannel? _pingChannel;
+
   /// Called after a change ping; [salesOnly] means only sales data changed (orders, carts,
   /// payments, shifts, tables), so the menu, settings and sign-in need no reload.
   void Function(bool salesOnly)? onLiveChange;
@@ -213,7 +241,7 @@ class AppDatabase {
 
   /// [slot] is the cafe slot picked in setup; it wins over a link saved earlier on this device.
   /// [serverUrl]/[serverKey] point at an extra server picked in setup; null means the main one.
-  Future<void> init({bool memory = false, int? slot, String? serverUrl, String? serverKey}) async {
+  Future<void> init({bool memory = false, int? slot, int serverId = 1, String? serverUrl, String? serverKey}) async {
     if (memory) {
       _clear();
       return;
@@ -238,19 +266,128 @@ class AppDatabase {
       return;
     }
     try {
+      try {
+        await _prepareCafeRoute(serverId: serverId, installerSlot: slot);
+      } on Object {
+        cafeMoveBlock = 'route_unavailable';
+        return;
+      }
+      if (cafeMoveBlock != null) return;
+      if (_ready && _clientOrigin != null && _clientOrigin != supabaseUrl) {
+        cafeMoveBlock = 'restart';
+        return;
+      }
       if (!_ready) {
         await Supabase.initialize(
           url: supabaseUrl,
           publishableKey: supabaseAnonKey,
         );
         _ready = true;
+        _clientOrigin = supabaseUrl;
       }
-      await _loadBoundSlot(installerSlot: slot);
+      final routePrefs = await SharedPreferences.getInstance();
+      if (routePrefs.getBool(_routeSignInKey) == true) {
+        cashierToken = null;
+        await client!.auth.signOut(scope: SignOutScope.local);
+        await routePrefs.remove(_routeSignInKey);
+      }
+      await _loadBoundSlot(installerSlot: cafeRoute?.slot ?? slot);
+      if (cafeRoute != null && boundRestaurantId != null && cafeRoute!.restaurantId != boundRestaurantId) {
+        cafeMoveBlock = 'route_unavailable';
+        return;
+      }
       _listen();
       await refreshFromDisk();
     } catch (error, stack) {
       reportError('supabase startup', error, stack);
     }
+  }
+
+  Future<void> _prepareCafeRoute({required int serverId, int? installerSlot}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final configuredUrl = supabaseUrl;
+    final chosenSlot = installerSlot ?? prefs.getInt(_slotPrefKey) ?? (_defaultSlot > 0 ? _defaultSlot : null);
+    _originServerId = serverId;
+    _originSlot = chosenSlot;
+    _originUrl = configuredUrl;
+    CafeRoute? saved;
+    final encoded = prefs.getString(_routePrefKey);
+    if (encoded != null) {
+      try {
+        final json = jsonDecode(encoded) as Map<String, dynamic>;
+        if ((installerSlot == null || json['origin_slot'] == installerSlot) && json['origin_url'] == configuredUrl) {
+          saved = CafeRoute.fromJson(
+            Map<String, dynamic>.from(json['route'] as Map),
+            mainUrl: mainSupabaseUrl,
+            mainKey: mainSupabaseKey,
+          );
+          _originServerId = json['origin_server_id'] as int;
+          _originSlot = json['origin_slot'] as int?;
+        }
+      } on Object {
+        // A broken saved route must never silently reopen the installer's old server.
+        cafeMoveBlock = 'route_unavailable';
+        return;
+      }
+    }
+    CafeRoute? fresh;
+    try {
+      fresh = await resolveCafeRoute(
+        mainUrl: mainSupabaseUrl,
+        mainKey: mainSupabaseKey,
+        restaurantId: saved?.restaurantId,
+        serverId: _originServerId,
+        slot: _originSlot,
+      );
+      if (fresh == null && (saved?.generation ?? 0) > 0) {
+        cafeMoveBlock = 'route_unavailable';
+      }
+    } on CafeRouteUnavailable {
+      // Stay on the last known destination while offline. The source write fence protects
+      // late devices, and a source queue can never be switched or uploaded elsewhere.
+      fresh = saved;
+    }
+    final next = fresh ?? saved;
+    if (next == null) return;
+    if (saved != null && next.generation < saved.generation) {
+      cafeMoveBlock = 'route_unavailable';
+      return;
+    }
+    final previousUrl = saved?.url ?? configuredUrl;
+    if (next.url != previousUrl &&
+        !kIsWeb &&
+        defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      final queue = await OutboxStore.inspect(previousUrl);
+      if (!cafeRouteMayChange(pending: queue.pending, failed: queue.failed, flushing: false)) {
+        cafeRoute = saved;
+        _serverUrl = previousUrl;
+        _serverKey = saved?.key ?? _serverKey;
+        cafeMoveBlock = 'pending_uploads';
+        return;
+      }
+    }
+    cafeRoute = next;
+    cafeMoveState = next.state;
+    cafeMoveJobId = next.jobId;
+    _serverUrl = next.url;
+    _serverKey = next.key;
+    if (cafeRouteNeedsFreshSignIn(saved, next, configuredUrl)) {
+      await prefs.setBool(_routeSignInKey, true);
+    }
+    await _saveCafeRoute(next);
+  }
+
+  Future<void> _saveCafeRoute(CafeRoute route) async {
+    await (await SharedPreferences.getInstance()).setString(
+      _routePrefKey,
+      jsonEncode({
+        'origin_server_id': _originServerId,
+        'origin_slot': _originSlot,
+        'origin_url': _originUrl,
+        'route': route.toJson(),
+      }),
+    );
   }
 
   Future<void> _loadBoundSlot({int? installerSlot}) async {
@@ -295,6 +432,26 @@ class AppDatabase {
     boundRestaurantId = row['id'] as String?;
     boundSlug = row['slug'] as String?;
     boundHasAdmin = row['has_admin'] as bool? ?? false;
+    if (boundRestaurantId != null && boundSlot != null) {
+      final current = cafeRoute;
+      if (current == null || current.restaurantId != boundRestaurantId) {
+        if (current != null) {
+          _originServerId = current.serverId;
+          _originSlot = boundSlot;
+          _originUrl = supabaseUrl;
+        }
+        cafeRoute = CafeRoute(
+          restaurantId: boundRestaurantId!,
+          serverId: _originServerId,
+          slot: boundSlot!,
+          generation: 0,
+          state: 'active',
+          url: supabaseUrl,
+          key: supabaseAnonKey,
+        );
+      }
+      await _saveCafeRoute(cafeRoute!);
+    }
   }
 
   /// Links this install to cafe [slot], remembers it, and reloads.
@@ -1130,6 +1287,8 @@ class AppDatabase {
       monthlyDisplayNumber: row['monthly_display_number'] as String?,
       voidedAt: DateTime.tryParse(row['voided_at'] as String? ?? ''),
       voidReason: row['void_reason'] as String?,
+      splitGroup: row['split_group'] as String?,
+      reissueOf: row['reissue_of'] as String?,
       changes: history,
       refunds: PaymentRefund.listFrom(row['refunds']),
     );
@@ -2004,8 +2163,16 @@ class AppDatabase {
     }
   }
 
-  Future<String?> quickTakeoutReceipt(List<OrderLine> lines, String? paymentTypeId) async {
-    if (isLocal) return _localQuickTakeout(lines, paymentTypeId);
+  /// A paid takeout sale numbered by the server's live counters. [clientId] makes a retry safe
+  /// (the server returns the first sale); [reissueOf] re-rings a sale voided today under its
+  /// order number.
+  Future<String?> quickTakeoutReceipt(
+    List<OrderLine> lines,
+    String? paymentTypeId, {
+    String? clientId,
+    String? reissueOf,
+  }) async {
+    if (isLocal) return _localQuickTakeout(lines, paymentTypeId, reissueOf: reissueOf);
     if (client == null) return ErrorCodes.notConfigured;
     _applyHeaders();
     try {
@@ -2017,6 +2184,8 @@ class AppDatabase {
               if (line.menuItemId.isNotEmpty && line.qty > 0) _lineParams(line),
           ],
           'p_payment_type_id': paymentTypeId,
+          'p_client_id': ?clientId,
+          'p_reissue_of': ?reissueOf,
         },
       );
       final result = Map<String, dynamic>.from(raw as Map);
@@ -2227,6 +2396,29 @@ class AppDatabase {
     }
   }
 
+  /// Voids every part of the split bill [paymentId] belongs to (or just that sale when it was not
+  /// split). Null on success.
+  Future<String?> voidPaymentGroup(String paymentId, String reason) async {
+    if (isLocal) return _localVoidPaymentGroup(paymentId, reason);
+    if (client == null) return ErrorCodes.notConfigured;
+    _applyHeaders();
+    try {
+      final raw = await client!.rpc(
+        'void_payment_group',
+        params: {'p_payment_id': paymentId, 'p_reason': reason},
+      );
+      final result = Map<String, dynamic>.from(raw as Map);
+      if (result['ok'] == true) {
+        await refreshFromDisk(liveOnly: true);
+        return null;
+      }
+      return result['error'] as String? ?? 'not_found';
+    } catch (error, stackTrace) {
+      reportError('void payment group', error, stackTrace);
+      return _errorCode(error);
+    }
+  }
+
   /// Gives back [qty] of one dish of the signed-in cashier's own sale on their open shift. Null on
   /// success. [lineKey] comes from [orderLineKey].
   Future<String?> refundLine(String paymentId, String lineKey, int qty, String reason) async {
@@ -2326,6 +2518,7 @@ class AppDatabase {
     'cafe': _cafe,
     'locale': _locale,
     'tables': [for (final t in _tables) {...t.toJson(), 'archived': t.archived}],
+    'openOrders': [for (final order in _orders) if (order.status != OrderStatus.paid) order.toJson()],
     'categories': [for (final c in _categories) c.toJson()],
     'kitchens': [for (final k in _kitchens) k.toJson()],
     'menuItems': [for (final m in _menuItems) m.toJson()],
@@ -2389,7 +2582,7 @@ class AppDatabase {
           usesDevice: r['usesDevice'] as bool? ?? false,
         ),
     ];
-    _orders = [];
+    _orders = [for (final order in rows('openOrders')) CafeOrder.fromJson(order)];
     _payments = [];
     _shifts = [];
     _expenses = [];
@@ -2401,6 +2594,11 @@ class AppDatabase {
   /// Calls a server function with this device's headers, giving up after [timeout] so a dead
   /// connection never freezes the till. Throws on network failure (used by the offline uploader).
   Future<dynamic> callRpc(String name, Map<String, dynamic> params, {Duration timeout = const Duration(seconds: 10)}) {
+    if (cafeMoveBlocked &&
+        name != 'cafe_move_status' &&
+        !(cafeMoveState == 'preparing' && (name.startsWith('sync_offline_') || name == 'cashier_heartbeat_v2'))) {
+      throw StateError('cafe_move_frozen');
+    }
     final current = client;
     if (current == null) throw StateError('Supabase is not configured.');
     _applyHeaders();
@@ -2410,6 +2608,7 @@ class AppDatabase {
   /// Calls an RPC that answers `{ok, error, ...}`. Returns the answer, or an
   /// `{ok: false, error}` map when the call itself failed.
   Future<Map<String, dynamic>> _rpcResult(String name, String label, [Map<String, dynamic>? params]) async {
+    if (cafeMoveBlocked) return {'ok': false, 'error': 'cafe_move_frozen'};
     _applyHeaders();
     try {
       final raw = await client!.rpc(name, params: params);

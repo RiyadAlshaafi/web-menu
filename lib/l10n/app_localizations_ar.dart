@@ -10,6 +10,46 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get cafeMoveTitle => 'جارٍ نقل المقهى إلى خادم آخر';
+
+  @override
+  String get cafeMovePreparingBody =>
+      'اترك هذا الجهاز مفتوحاً ومتصلاً بالإنترنت حتى يكتمل رفع الإيصالات المحفوظة. البيع الجديد متوقف مؤقتاً.';
+
+  @override
+  String get cafeMoveFrozenBody =>
+      'المقهى متوقف مؤقتاً أثناء نقل السجلات والصور. أبقِ هذا الجهاز متصلاً وانتظر اكتمال النقل من المورّد.';
+
+  @override
+  String get cafeMoveRestartTitle => 'أعد تشغيل طاولة للاتصال مجدداً';
+
+  @override
+  String get cafeMoveRestartBody =>
+      'تغيّر خادم المقهى. أغلق طاولة وافتحه مجدداً ثم سجّل الدخول. تبقى العمليات المحفوظة على هذا الجهاز.';
+
+  @override
+  String get cafeMoveReviewTitle => 'هذا الجهاز يحتاج إلى مراجعة';
+
+  @override
+  String get cafeMoveReviewBody =>
+      'يجب التحقق من خادم المقهى أو العمليات المحفوظة. أوقف البيع على هذا الجهاز وتواصل مع المورّد. لم تُحذف أي إيصالات محفوظة.';
+
+  @override
+  String get cafeMoveCheckAgain => 'تحقق مجدداً';
+
+  @override
+  String get cafeMoveClearDraft => 'مسح الطلب غير المرسل';
+
+  @override
+  String get cafeMoveClearDraftBody =>
+      'هل تريد مسح الطلب المفتوح الذي لم يُحفظ أو يُدفع حتى يصبح الجهاز جاهزاً للنقل؟ ستبقى الإيصالات المحفوظة.';
+
+  @override
+  String cafeMoveUploads(int pending, int failed) {
+    return 'عمليات تنتظر الرفع: $pending · عمليات تحتاج إلى مراجعة: $failed';
+  }
+
+  @override
   String get noTables => 'لم يتم إنشاء طاولات بعد.';
 
   @override
@@ -590,6 +630,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get layoutDishPictureLabel => 'صورة الطبق';
+
+  @override
+  String get layoutAddCategoryPhoto => 'إضافة صورة للقسم';
+
+  @override
+  String get layoutChangeCategoryPhoto => 'تغيير صورة القسم';
 
   @override
   String get layoutImageTooLarge => 'يجب ألا يتجاوز حجم الصورة 10 ميغابايت.';
@@ -1573,7 +1619,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineOnlyTakeout =>
-      'أنت غير متصل. يعمل التيك أواي السريع والمصروفات فقط حتى يعود الاتصال.';
+      'أنت غير متصل. يمكنك حفظ طلبات الطاولات والتيك أواي السريع والمصروفات. دفع فواتير الطاولات يحتاج إلى اتصال.';
 
   @override
   String get offlinePendingNumber => 'قيد الانتظار';
@@ -1590,7 +1636,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineStartBody =>
-      'يمكنك متابعة بيع التيك أواي السريع وتسجيل المصروفات. يُحفظ كل شيء على هذا الجهاز ويُرفع عند عودة الاتصال.';
+      'يمكنك تسجيل طلبات الطاولات وبيع التيك أواي السريع وتسجيل المصروفات. يحفظها هذا الجهاز ويرفعها عند عودة الاتصال.';
 
   @override
   String get offlineStartButton => 'العمل دون اتصال';
@@ -2015,6 +2061,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voidConfirm => 'استرجاع البيع';
+
+  @override
+  String get voidSplitPartOnly => 'استرجاع هذا الجزء فقط';
+
+  @override
+  String get voidSplitPartOnlyHint =>
+      'تبقى الأجزاء الأخرى مدفوعة، ويُحفظ السبب كملاحظة على الفاتورة.';
+
+  @override
+  String voidSplitWholeBill(int count) {
+    return 'استرجاع الفاتورة كاملة ($count أجزاء)';
+  }
+
+  @override
+  String splitPartLabel(int index, int count) {
+    return 'فاتورة مقسّمة · جزء $index من $count';
+  }
+
+  @override
+  String reissueAction(String number) {
+    return 'إعادة الطلب $number';
+  }
+
+  @override
+  String reissueBanner(String number) {
+    return 'إعادة الطلب $number: الإيصال الجديد يحتفظ برقم الطلب نفسه.';
+  }
+
+  @override
+  String get reissueNotAllowed => 'لا يمكن إعادة هذا البيع برقم الطلب نفسه.';
 
   @override
   String get voidDone => 'تم استرجاع البيع';

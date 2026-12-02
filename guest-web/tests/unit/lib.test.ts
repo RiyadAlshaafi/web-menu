@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { add, cartCount, cartLines, cartTotal, defaultOn, dishQty, lineChoices, lineKey, linePrice, loadCart, prune, saveCart, setQty } from "@/lib/cart";
+import { add, cartCount, cartLines, cartTotal, defaultOn, dishQty, lineChoices, lineKey, linePrice, loadCart, prune, setQty } from "@/lib/cart";
 import { accessibleFill, brand, contrastOn, contrastRatio, parseHex, readableOn, INK, PAPER, PAGE } from "@/lib/color";
 import { categoryName, dishName, hasDiscount, lineTotal, money, orderNumber, paymentTypeName, tripoliTime } from "@/lib/format";
-import { dir, isLang, t } from "@/lib/i18n";
+import { dir, t } from "@/lib/i18n";
 import type { DishOption, MenuItem } from "@/lib/types";
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -72,8 +72,6 @@ describe("texts", () => {
     expect(t("en", "guestItemRemoved")).toBe("Item removed: {name} — currently unavailable.");
     expect(dir("ar")).toBe("rtl");
     expect(dir("en")).toBe("ltr");
-    expect(isLang("ar")).toBe(true);
-    expect(isLang("fr")).toBe(false);
   });
 });
 
@@ -192,11 +190,9 @@ describe("cart", () => {
     const store = new Map<string, string>();
     const storage = {
       getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
     };
     const items = [tea, burger];
-    saveCart(storage, "s", { [A]: plain(A, 2) });
+    store.set("tawla-cart:s", JSON.stringify({ [A]: plain(A, 2) }));
     expect(loadCart(storage, "s", items)).toEqual({ [A]: plain(A, 2) });
     store.set("tawla-cart:s", JSON.stringify({ [A]: 1000, "<script>": 1, [B]: "2" }));
     expect(loadCart(storage, "s", items)).toEqual({ [A]: plain(A, 99) });
@@ -213,10 +209,6 @@ describe("cart", () => {
     expect(loadCart(storage, "s", items)).toEqual({});
     store.set("tawla-cart:s", "[1]");
     expect(loadCart(storage, "s", items)).toEqual({});
-    saveCart(storage, "s", {});
-    expect(store.has("tawla-cart:s")).toBe(false);
     expect(loadCart(null, "s", items)).toEqual({});
-    const throwing = { setItem: () => { throw new Error("quota"); }, removeItem: () => {} };
-    expect(() => saveCart(throwing, "s", { [A]: plain(A, 1) })).not.toThrow();
   });
 });

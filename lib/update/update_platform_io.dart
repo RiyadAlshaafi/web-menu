@@ -20,6 +20,9 @@ class IoUpdatePlatform implements UpdatePlatform {
   IoUpdatePlatform({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
+  static const _publicKey = String.fromEnvironment('WINDOWS_UPDATE_PUBLIC_KEY');
+  String? _verifiedPath;
+  String? _verifiedHash;
 
   @override
   bool get supported => Platform.isWindows;
@@ -33,8 +36,12 @@ class IoUpdatePlatform implements UpdatePlatform {
 
   @override
   Future<String> download(ReleaseInfo info) async {
-    final target = File(p.join(Directory.systemTemp.path, 'CafePOS-setup-${info.version}.exe'));
+    if (!info.isSignedBy(_publicKey)) throw StateError('Invalid update signature.');
+    final dir = await Directory.systemTemp.createTemp('CafePOS-update-');
+    final target = File(p.join(dir.path, 'setup.exe'));
     await downloadVerified(_client, Uri.parse(info.url), info.sha256, target);
+    _verifiedPath = target.path;
+    _verifiedHash = info.sha256;
     return target.path;
   }
 
@@ -68,14 +75,35 @@ class IoUpdatePlatform implements UpdatePlatform {
 
   @override
   Future<void> install(String installerPath) async {
-    await Process.start(
-      installerPath,
-      const ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
-      mode: ProcessStartMode.detached,
+    final hash = _verifiedHash;
+    if (installerPath != _verifiedPath || hash == null) throw StateError('Unverified update.');
+    final powershell = p.join(Platform.environment['SystemRoot']!, 'System32',
+        'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    final result = await Process.run(
+      powershell,
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', _launchSignedInstaller],
+      environment: {'CAFE_INSTALLER': installerPath, 'CAFE_HASH': hash},
     );
+    if (result.exitCode != 0) {
+      throw StateError('Windows could not verify and start the signed update.');
+    }
     exit(0);
   }
 }
+
+// Hold a read handle that denies writes and deletion through process creation.
+const _launchSignedInstaller = r'''
+$ErrorActionPreference = 'Stop'
+$file = [IO.File]::Open($env:CAFE_INSTALLER, 'Open', 'Read', 'Read')
+try {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $hash = [BitConverter]::ToString($sha.ComputeHash($file)).Replace('-', '')
+  if ($hash -ne $env:CAFE_HASH) { throw 'Installer content changed' }
+  Start-Process -FilePath $env:CAFE_INSTALLER -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS' -ErrorAction Stop
+} finally {
+  $file.Dispose()
+}
+''';
 
 /// Streams [url] into [target] while hashing it; deletes the file and throws if the SHA-256 is not
 /// [sha256Hex], so a broken or changed installer is never run.

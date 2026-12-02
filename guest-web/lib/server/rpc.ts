@@ -1,4 +1,4 @@
-import { supabaseEnv } from "./env";
+import { resolveGuestRoute } from "./cafe-route";
 
 // The guest functions this app may call. Anything else is a type error.
 export type RpcName =
@@ -27,7 +27,11 @@ const TIMEOUT_MS = 8000;
 // so nothing else identifies the table. `visitor` is the guest browser's own random id; the
 // database reads it from x-guest-visitor to tell the phone that owns the table from the others.
 export async function callRpc(name: RpcName, args: Record<string, unknown>, visitor?: string): Promise<RpcResult> {
-  const { url, key } = supabaseEnv();
+  if (typeof args.p_qr_slug !== "string") return { kind: "db_error", message: "bad_request" };
+  const route = await resolveGuestRoute(args.p_qr_slug);
+  if (route.kind === "maintenance") return { kind: "db_error", message: "cafe_maintenance" };
+  if (route.kind === "unreachable") return { kind: "unreachable" };
+  const { url, key } = route.env;
   const headers: Record<string, string> = {
     apikey: key,
     "Content-Type": "application/json",
@@ -43,6 +47,7 @@ export async function callRpc(name: RpcName, args: Record<string, unknown>, visi
       headers,
       body: JSON.stringify(args),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {

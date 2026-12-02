@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../l10n/l10n_ext.dart';
 import '../models/models.dart';
@@ -17,8 +18,25 @@ Future<bool> showVoidSaleDialog(
     builder: (context) => _VoidSaleDialog(store: store, payment: payment),
   );
   if (voided == true && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.l10n.voidDone)));
+    // Offer to ring the same order again under its order number (e.g. the customer changed it).
+    final updated = store.payments.where((p) => p.id == payment.id).firstOrNull;
+    final reissue = updated != null && store.canReissue(updated);
+    final router = GoRouter.maybeOf(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.l10n.voidDone),
+        duration: Duration(seconds: reissue ? 8 : 4),
+        action: reissue && router != null
+            ? SnackBarAction(
+                label: context.l10n.reissueAction(store.orderNumber(updated.shiftOrderNumber)),
+                onPressed: () {
+                  store.startReissue(updated);
+                  router.go('/pos/takeout');
+                },
+              )
+            : null,
+      ),
+    );
   }
   return voided == true;
 }
@@ -38,6 +56,9 @@ class _VoidSaleDialogState extends State<_VoidSaleDialog> {
   String? error;
   bool busy = false;
 
+  /// For a split bill: refund every part instead of just this one.
+  bool wholeBill = false;
+
   @override
   void dispose() {
     reason.dispose();
@@ -53,7 +74,9 @@ class _VoidSaleDialogState extends State<_VoidSaleDialog> {
       busy = true;
       error = null;
     });
-    final failure = await widget.store.voidPayment(widget.payment, reason.text);
+    final failure = wholeBill
+        ? await widget.store.voidSplitBill(widget.payment, reason.text)
+        : await widget.store.voidPayment(widget.payment, reason.text);
     if (!mounted) return;
     if (failure == null) {
       Navigator.pop(context, true);
@@ -69,6 +92,7 @@ class _VoidSaleDialogState extends State<_VoidSaleDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final store = widget.store;
+    final siblings = store.liveSplitSiblings(widget.payment);
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -113,6 +137,31 @@ class _VoidSaleDialogState extends State<_VoidSaleDialog> {
                   height: 1.45,
                 ),
               ),
+              if (siblings.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                RadioGroup<bool>(
+                  groupValue: wholeBill,
+                  onChanged: (value) {
+                    if (busy || value == null) return;
+                    setState(() => wholeBill = value);
+                  },
+                  child: Column(
+                    children: [
+                      RadioListTile<bool>(
+                        value: false,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.voidSplitPartOnly),
+                        subtitle: Text(l10n.voidSplitPartOnlyHint),
+                      ),
+                      RadioListTile<bool>(
+                        value: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.voidSplitWholeBill(siblings.length + 1)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               TextField(
                 controller: reason,

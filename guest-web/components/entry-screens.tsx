@@ -62,13 +62,13 @@ export function LanguageScreen({
   );
 }
 
-export function QrError({ lang, rateLimited = false }: { lang: Lang; rateLimited?: boolean }) {
+export function QrError({ lang, rateLimited = false, maintenance = false }: { lang: Lang; rateLimited?: boolean; maintenance?: boolean }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 py-6">
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <Icon name="qr" size={48} className="text-brand-ink" />
-        <h1 className="mt-3 text-[22px] font-extrabold">{rateLimited ? t(lang, "errRateLimited") : t(lang, "guestQrInvalid")}</h1>
-        {!rateLimited && <p className="mt-2 text-muted">{t(lang, "guestQrInvalidHint")}</p>}
+        <h1 className="mt-3 text-[22px] font-extrabold">{maintenance ? t(lang, "guestMaintenance") : rateLimited ? t(lang, "errRateLimited") : t(lang, "guestQrInvalid")}</h1>
+        {!rateLimited && !maintenance && <p className="mt-2 text-muted">{t(lang, "guestQrInvalidHint")}</p>}
         <div className="mt-5 w-full">
           <PrimaryButton onClick={() => window.location.reload()}>{t(lang, "guestRetry")}</PrimaryButton>
         </div>

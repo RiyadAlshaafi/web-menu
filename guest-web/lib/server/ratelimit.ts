@@ -4,6 +4,7 @@ import { Redis } from "@upstash/redis";
 export type Endpoint =
   | "menu"
   | "status"
+  | "route"
   | "location"
   | "order"
   | "tab"
@@ -19,6 +20,7 @@ export type Endpoint =
 export const LIMITS: Record<Endpoint, { ip: number; slug: number }> = {
   menu: { ip: 120, slug: 60 },
   status: { ip: 120, slug: 40 },
+  route: { ip: 120, slug: 60 },
   location: { ip: 30, slug: 20 },
   order: { ip: 20, slug: 6 },
   tab: { ip: 120, slug: 60 },

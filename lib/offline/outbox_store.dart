@@ -48,6 +48,9 @@ abstract class OutboxStore {
   /// database can never be uploaded to another.
   static Future<OutboxStore> open(String serverUrl) => impl.openOutboxStore(serverUrl);
 
+  /// Inspects a previous server's queue without changing or deleting any item.
+  static Future<({int pending, int failed})> inspect(String serverUrl) => impl.inspectOutboxStore(serverUrl);
+
   /// File name of the outbox for [serverUrl] in the app's data folder.
   static String fileNameFor(String serverUrl) => 'offline_outbox_${scopeOf(serverUrl)}.sqlite';
 

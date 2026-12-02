@@ -98,6 +98,72 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @cafeMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This café is moving servers'**
+  String get cafeMoveTitle;
+
+  /// No description provided for @cafeMovePreparingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this till open and connected. Saved receipts are finishing their upload. New sales are paused.'**
+  String get cafeMovePreparingBody;
+
+  /// No description provided for @cafeMoveFrozenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The café is paused while its records and images move. Keep this till connected and wait for the vendor to finish.'**
+  String get cafeMoveFrozenBody;
+
+  /// No description provided for @cafeMoveRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Tawla to reconnect'**
+  String get cafeMoveRestartTitle;
+
+  /// No description provided for @cafeMoveRestartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The café\'s server location changed. Close and reopen Tawla, then sign in again. Saved work stays on this device.'**
+  String get cafeMoveRestartBody;
+
+  /// No description provided for @cafeMoveReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This till needs review'**
+  String get cafeMoveReviewTitle;
+
+  /// No description provided for @cafeMoveReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The café\'s server location or saved uploads need checking. Keep this till closed for sales and contact the vendor. No saved receipts have been deleted.'**
+  String get cafeMoveReviewBody;
+
+  /// No description provided for @cafeMoveCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get cafeMoveCheckAgain;
+
+  /// No description provided for @cafeMoveClearDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear unsent ticket'**
+  String get cafeMoveClearDraft;
+
+  /// No description provided for @cafeMoveClearDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the open ticket that has not been saved or paid so this till can be ready for the move? Saved receipts are kept.'**
+  String get cafeMoveClearDraftBody;
+
+  /// No description provided for @cafeMoveUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting uploads: {pending} · Uploads needing review: {failed}'**
+  String cafeMoveUploads(int pending, int failed);
+
   /// No description provided for @noTables.
   ///
   /// In en, this message translates to:
@@ -1183,6 +1249,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'DISH PICTURE'**
   String get layoutDishPictureLabel;
+
+  /// No description provided for @layoutAddCategoryPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category photo'**
+  String get layoutAddCategoryPhoto;
+
+  /// No description provided for @layoutChangeCategoryPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category photo'**
+  String get layoutChangeCategoryPhoto;
 
   /// No description provided for @layoutImageTooLarge.
   ///
@@ -2915,7 +2993,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineOnlyTakeout.
   ///
   /// In en, this message translates to:
-  /// **'You are offline. Only quick takeout and expenses work until the connection returns.'**
+  /// **'You are offline. Table orders, quick takeout and expenses can be saved. Table payments need a connection.'**
   String get offlineOnlyTakeout;
 
   /// No description provided for @offlinePendingNumber.
@@ -2945,7 +3023,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineStartBody.
   ///
   /// In en, this message translates to:
-  /// **'You can keep selling quick takeout and recording expenses. Everything is saved on this device and uploaded when the connection returns.'**
+  /// **'You can take table orders, sell quick takeout and record expenses. This device saves them and uploads them when the connection returns.'**
   String get offlineStartBody;
 
   /// No description provided for @offlineStartButton.
@@ -3667,6 +3745,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refund sale'**
   String get voidConfirm;
+
+  /// No description provided for @voidSplitPartOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund this part only'**
+  String get voidSplitPartOnly;
+
+  /// No description provided for @voidSplitPartOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The other parts stay paid. Your reason is kept as a note on the bill.'**
+  String get voidSplitPartOnlyHint;
+
+  /// No description provided for @voidSplitWholeBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund the whole bill ({count} parts)'**
+  String voidSplitWholeBill(int count);
+
+  /// No description provided for @splitPartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Split · part {index} of {count}'**
+  String splitPartLabel(int index, int count);
+
+  /// No description provided for @reissueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-ring {number}'**
+  String reissueAction(String number);
+
+  /// No description provided for @reissueBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-ringing {number}: the new receipt keeps this order number.'**
+  String reissueBanner(String number);
+
+  /// No description provided for @reissueNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale can\'t be rung again under its order number.'**
+  String get reissueNotAllowed;
 
   /// No description provided for @voidDone.
   ///

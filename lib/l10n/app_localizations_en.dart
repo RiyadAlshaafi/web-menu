@@ -10,6 +10,46 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get cafeMoveTitle => 'This café is moving servers';
+
+  @override
+  String get cafeMovePreparingBody =>
+      'Keep this till open and connected. Saved receipts are finishing their upload. New sales are paused.';
+
+  @override
+  String get cafeMoveFrozenBody =>
+      'The café is paused while its records and images move. Keep this till connected and wait for the vendor to finish.';
+
+  @override
+  String get cafeMoveRestartTitle => 'Restart Tawla to reconnect';
+
+  @override
+  String get cafeMoveRestartBody =>
+      'The café\'s server location changed. Close and reopen Tawla, then sign in again. Saved work stays on this device.';
+
+  @override
+  String get cafeMoveReviewTitle => 'This till needs review';
+
+  @override
+  String get cafeMoveReviewBody =>
+      'The café\'s server location or saved uploads need checking. Keep this till closed for sales and contact the vendor. No saved receipts have been deleted.';
+
+  @override
+  String get cafeMoveCheckAgain => 'Check again';
+
+  @override
+  String get cafeMoveClearDraft => 'Clear unsent ticket';
+
+  @override
+  String get cafeMoveClearDraftBody =>
+      'Remove the open ticket that has not been saved or paid so this till can be ready for the move? Saved receipts are kept.';
+
+  @override
+  String cafeMoveUploads(int pending, int failed) {
+    return 'Waiting uploads: $pending · Uploads needing review: $failed';
+  }
+
+  @override
   String get noTables => 'No tables have been created yet.';
 
   @override
@@ -591,6 +631,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutDishPictureLabel => 'DISH PICTURE';
+
+  @override
+  String get layoutAddCategoryPhoto => 'Add category photo';
+
+  @override
+  String get layoutChangeCategoryPhoto => 'Change category photo';
 
   @override
   String get layoutImageTooLarge => 'Image must be 10MB or smaller.';
@@ -1581,7 +1627,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineOnlyTakeout =>
-      'You are offline. Only quick takeout and expenses work until the connection returns.';
+      'You are offline. Table orders, quick takeout and expenses can be saved. Table payments need a connection.';
 
   @override
   String get offlinePendingNumber => 'Pending';
@@ -1598,7 +1644,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineStartBody =>
-      'You can keep selling quick takeout and recording expenses. Everything is saved on this device and uploaded when the connection returns.';
+      'You can take table orders, sell quick takeout and record expenses. This device saves them and uploads them when the connection returns.';
 
   @override
   String get offlineStartButton => 'Use offline';
@@ -2026,6 +2072,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voidConfirm => 'Refund sale';
+
+  @override
+  String get voidSplitPartOnly => 'Refund this part only';
+
+  @override
+  String get voidSplitPartOnlyHint =>
+      'The other parts stay paid. Your reason is kept as a note on the bill.';
+
+  @override
+  String voidSplitWholeBill(int count) {
+    return 'Refund the whole bill ($count parts)';
+  }
+
+  @override
+  String splitPartLabel(int index, int count) {
+    return 'Split · part $index of $count';
+  }
+
+  @override
+  String reissueAction(String number) {
+    return 'Re-ring $number';
+  }
+
+  @override
+  String reissueBanner(String number) {
+    return 'Re-ringing $number: the new receipt keeps this order number.';
+  }
+
+  @override
+  String get reissueNotAllowed =>
+      'This sale can\'t be rung again under its order number.';
 
   @override
   String get voidDone => 'Sale refunded';

@@ -65,7 +65,13 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build windows --release --dart-define-from-file=.env
+      - name: Build with the trusted update public key
+        shell: pwsh
+        env:
+          PUBLIC_KEY: ${{ vars.WINDOWS_UPDATE_PUBLIC_KEY }}
+        run: |
+          if ($env:PUBLIC_KEY -cnotmatch '^[A-Za-z0-9_-]{43}$') { throw 'Configure WINDOWS_UPDATE_PUBLIC_KEY' }
+          flutter build windows --release --dart-define-from-file=.env "--dart-define=WINDOWS_UPDATE_PUBLIC_KEY=$env:PUBLIC_KEY"
 
       # The app needs the Visual C++ runtime, which a fresh Windows PC may not have ("MSVCP140.dll
       # was not found"). Setup runs without admin, so it can't install vc_redist; the DLLs ship
@@ -96,14 +102,11 @@ jobs:
           & $iscc "/DAppVersion=$env:VERSION" "/DSupabaseUrl=$origin" "/DSupabaseKey=$($envFile.SUPABASE_ANON_KEY)" windows\installer\cafe_pos.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Write latest.json
-        shell: pwsh
-        run: |
-          $file = "build\installer\CafePOS-setup-$env:VERSION.exe"
-          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
-          $url = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/CafePOS-setup-$env:VERSION.exe"
-          @{ version = $env:VERSION; url = $url; sha256 = $hash; notes = "" } | ConvertTo-Json | Out-File -Encoding utf8NoBOM build\installer\latest.json
-          Get-Content build\installer\latest.json
+      - name: Sign the release manifest
+        env:
+          WINDOWS_UPDATE_ED25519_KEY: ${{ secrets.WINDOWS_UPDATE_ED25519_KEY }}
+          WINDOWS_UPDATE_PUBLIC_KEY: ${{ vars.WINDOWS_UPDATE_PUBLIC_KEY }}
+        run: node tool/sign_windows_release.mjs
 
       # Run by hand, this also creates the tag on the commit that was built.
       - uses: softprops/action-gh-release@v2

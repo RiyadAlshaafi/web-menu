@@ -288,3 +288,9 @@ After that, updates arrive by themselves.
 - **Bad DB change:** run the matching file in `supabase/rollbacks`.
 - **Till data:** close the app, copy a folder from `%APPDATA%\com.example\menu_web_v1\backups`
   back into `%APPDATA%\com.example\menu_web_v1`.
+
+## Windows release signing
+
+The Windows release workflow embeds the repository variable `WINDOWS_UPDATE_PUBLIC_KEY` (the Ed25519 public JWK x value) in the till. The release signer uses the Actions secret `WINDOWS_UPDATE_ED25519_KEY` (Base64 PKCS#8 DER). Keep an encrypted backup under the owner's control. For local builds, supply the same public key as a Dart define. Missing or incorrect keys prevent automatic installation.
+
+Distribute the first protected build through a trusted channel. Subsequent builds verify the signed release version, URL and installer hash and recheck the downloaded bytes before launching setup. Windows may show Unknown publisher during manual setup.

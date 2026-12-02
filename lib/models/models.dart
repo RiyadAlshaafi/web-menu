@@ -20,8 +20,6 @@ enum OrderStatus {
 
 enum TableStatus { free, dining, billRequested }
 
-enum StaffRole { admin, cashier }
-
 class AdminAccount {
   AdminAccount({
     required this.email,
@@ -692,6 +690,8 @@ class Payment {
     this.paymentTypeNameAr,
     this.voidedAt,
     this.voidReason,
+    this.splitGroup,
+    this.reissueOf,
     List<PaymentMethodChange>? changes,
     List<PaymentRefund>? refunds,
   })  : changes = changes ?? [],
@@ -721,6 +721,12 @@ class Payment {
   /// Set when the sale was voided; a voided sale stays listed but counts toward no total.
   DateTime? voidedAt;
   String? voidReason;
+
+  /// The parent order id shared by every part of a split bill; null for a whole-bill sale.
+  final String? splitGroup;
+
+  /// The voided sale this one re-rang, keeping its order number.
+  final String? reissueOf;
   final List<PaymentMethodChange> changes;
 
   /// Dishes given back after the sale, oldest first.
@@ -759,6 +765,8 @@ class Payment {
     paymentTypeNameAr: json['paymentTypeNameAr'] as String?,
     voidedAt: DateTime.tryParse(json['voidedAt'] as String? ?? ''),
     voidReason: json['voidReason'] as String?,
+    splitGroup: json['splitGroup'] as String?,
+    reissueOf: json['reissueOf'] as String?,
     refunds: PaymentRefund.listFrom(json['refunds']),
   );
 
@@ -785,10 +793,19 @@ class Payment {
     'monthlyDisplayNumber': monthlyDisplayNumber,
     'voidedAt': voidedAt?.toIso8601String(),
     'voidReason': voidReason,
+    'splitGroup': splitGroup,
+    'reissueOf': reissueOf,
     'changes': changes.map((change) => change.toJson()).toList(),
     'refunds': refunds.map((refund) => refund.toJson()).toList(),
   };
 }
+
+/// How many bills [payments] hold that still count as sales: not voided, not refunded down to
+/// nothing, and every part of a split bill counted once.
+int countBills(Iterable<Payment> payments) => {
+  for (final payment in payments)
+    if (!payment.isVoided && payment.netTotal > 0) payment.splitGroup ?? payment.id,
+}.length;
 
 class CashShift {
   CashShift({

@@ -116,6 +116,23 @@ describe("MenuScreen", () => {
     expect(within(screen.getByRole("banner")).getByRole("button", { name: "English" })).toHaveTextContent("EN");
   });
 
+  it("closes the dish sheet when the guest pulls it down, and keeps it after a small pull", async () => {
+    mockApi(() => ok(tabEmpty));
+    await renderGuest(<MenuScreen />);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Cappuccino/ })[0]);
+    const sheet = screen.getByRole("dialog");
+    const pull = (to: number) => {
+      fireEvent.touchStart(sheet, { touches: [{ clientY: 100 }] });
+      fireEvent.touchMove(sheet, { touches: [{ clientY: 120 }] });
+      fireEvent.touchMove(sheet, { touches: [{ clientY: 120 + to }] });
+      fireEvent.touchEnd(sheet, { touches: [] });
+    };
+    pull(20);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    pull(300);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("adds to the cart, reviews and sends the order, then opens the tab", async () => {
     const calls = mockApi((url) =>
       url.includes("/order") ? ok({ orderId: "o1", round: 1 }) : ok(tabWith("received")),

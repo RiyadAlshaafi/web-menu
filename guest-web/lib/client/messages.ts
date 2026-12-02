@@ -11,6 +11,8 @@ export function errorText(
   online = typeof navigator === "undefined" ? true : navigator.onLine,
 ): string {
   switch (error.code) {
+    case "cafe_maintenance":
+      return t(lang, "guestMaintenance");
     case "cashier_offline":
       return t(lang, "guestOrderingPaused");
     case "too_far":

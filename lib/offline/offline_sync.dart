@@ -107,6 +107,12 @@ enum UploadError {
 UploadError classifyUploadError(Object error) {
   if (isNetworkError(error)) return UploadError.network;
   final text = '$error';
+  if (text.contains('cafe_move_frozen') ||
+      text.contains('cafe_moved') ||
+      text.contains('cafe_maintenance') ||
+      text.contains('cafe_move_maintenance')) {
+    return UploadError.retryLater;
+  }
   final code = RegExp(r'code: ([0-9A-Z]+)').firstMatch(text)?.group(1);
   if (code == 'PGRST301' || code == 'PGRST303' || text.contains('JWT expired')) {
     return UploadError.signIn;
@@ -133,6 +139,7 @@ class OfflineSync {
     'expense': 'sync_offline_expense',
     'shift_open': 'sync_offline_shift_open',
     'shift_close': 'sync_offline_shift_close',
+    'table_round': 'sync_offline_table_round',
   };
 
   final OutboxStore store;
@@ -144,6 +151,8 @@ class OfflineSync {
 
   /// The cashier's session ended; uploads wait for the next sign-in.
   bool needsSignIn = false;
+  bool acceptingWork = true;
+  bool uploadsPaused = false;
   bool flushing = false;
   int pendingCount = 0;
   int failedCount = 0;
@@ -282,6 +291,7 @@ class OfflineSync {
 
   /// Takes the next reserved receipt number, saving it as used before the sale is shown.
   Future<ReservedNumber?> takeNumber() async {
+    if (!acceptingWork) return null;
     final today = tripoliDayKey(_clock());
     final month = today.substring(0, 4);
     _dropSpent(today);
@@ -302,6 +312,7 @@ class OfflineSync {
   }
 
   Future<void> enqueue(OutboxItem item) async {
+    if (!acceptingWork) throw StateError('cafe_move_frozen');
     await store.add(item);
     await _recount();
   }
@@ -340,12 +351,13 @@ class OfflineSync {
   }
 
   Future<int> _flush() async {
-    if (needsSignIn) return 0;
+    if (needsSignIn || uploadsPaused) return 0;
     flushing = true;
     onChange?.call();
     var uploaded = 0;
     try {
       for (final item in await store.pending()) {
+        if (uploadsPaused) break;
         // Keep order: nothing after an unassigned item goes up before it is given a cashier.
         if (_unassigned(item)) break;
         final name = _rpcByKind[item.kind];
@@ -364,6 +376,12 @@ class OfflineSync {
             continue;
           }
           final error = '${answer['error'] ?? 'refused'}';
+          if (error.contains('cafe_maintenance') ||
+              error.contains('cafe_moved') ||
+              error.contains('cafe_move_frozen')) {
+            await store.noteAttempt(item.id, error);
+            break;
+          }
           // Work saved under another cashier waits for that cashier to sign in; it is never dropped.
           if (error.contains('session expired') || error.contains('another cashier')) {
             _requireSignIn();

@@ -221,6 +221,39 @@ void main() {
       expect(db.orders.firstWhere((o) => o.id == sale.orderId).status, OrderStatus.paid);
     });
 
+    test('a voided sale is re-rung once under its order number with a new receipt number', () async {
+      final dish = await _dish();
+      await _openShift(await _cashier('Sara', '1234'));
+      await db.quickTakeoutReceipt(_ticket(dish, 1), null);
+      final sale = db.payments.single;
+      expect(await db.quickTakeoutReceipt(_ticket(dish, 1), null, reissueOf: sale.id), 'cannot reissue');
+      expect(await db.voidPayment(sale.id, 'changed'), isNull);
+
+      expect(await db.quickTakeoutReceipt(_ticket(dish, 2), null, reissueOf: sale.id), isNull);
+      final again = db.payments.first;
+      expect(again.shiftOrderNumber, sale.shiftOrderNumber);
+      expect(again.monthlyOrderNumber, sale.monthlyOrderNumber! + 1);
+      expect(again.reissueOf, sale.id);
+      expect(await db.quickTakeoutReceipt(_ticket(dish, 1), null, reissueOf: sale.id), 'already reissued');
+
+      await db.quickTakeoutReceipt(_ticket(dish, 1), null);
+      expect(db.payments.first.shiftOrderNumber, sale.shiftOrderNumber! + 1);
+    });
+
+    test('a sale refunded down to nothing leaves the receipt count', () async {
+      final dish = await _dish();
+      final shift = await _openShift(await _cashier('Sara', '1234'));
+      await db.quickTakeoutReceipt(_ticket(dish, 1), null);
+      await db.quickTakeoutReceipt(_ticket(dish, 1), null);
+      final sale = db.payments.first;
+      final key = orderLineKey(db.orders.firstWhere((o) => o.id == sale.orderId).lines.single, 0);
+
+      expect(await db.refundLine(sale.id, key, 1, 'cold'), isNull);
+
+      expect(countBills(db.payments), 1);
+      expect(db.shifts.firstWhere((s) => s.id == shift.id).transactionCount, 1);
+    });
+
     test('a blank reason, a second void, another cashier or a closed shift are refused', () async {
       final dish = await _dish();
       final sara = await _cashier('Sara', '1234');
@@ -611,6 +644,29 @@ void main() {
       expect(db.payments, hasLength(2));
       expect(db.payments.first.totalDue, 16.5);
       expect(db.tables.single.status, TableStatus.free);
+    });
+
+    test('split bill: parts share a group, count once, and void together', () async {
+      await cart(3);
+      expect(await db.sendTableCart('t4'), isNull);
+      final tabId = openTab().id;
+      final key = orderLineKey(openTab().lines.single, 0);
+      expect(await db.settlePart('t4', {key: 1}, 100), isNull);
+      expect(await db.settleCash('t4', 100), isNull);
+
+      expect(db.payments.map((p) => p.splitGroup), everyElement(tabId));
+      expect(countBills(db.payments), 1);
+      expect(db.shifts.firstWhere((s) => s.id == shift.id).transactionCount, 1);
+
+      final part = db.payments.last;
+      expect(await db.voidPayment(part.id, 'wrong part'), isNull);
+      expect(countBills(db.payments), 1, reason: 'the rest of the bill still counts');
+      expect(db.shifts.firstWhere((s) => s.id == shift.id).transactionCount, 1);
+
+      expect(await db.voidPaymentGroup(db.payments.first.id, 'whole bill'), isNull);
+      expect(db.payments.every((p) => p.isVoided), isTrue);
+      expect(countBills(db.payments), 0);
+      expect(db.shifts.firstWhere((s) => s.id == shift.id).transactionCount, 0);
     });
 
     test('split bill: the whole bill, too many or too little cash is refused', () async {

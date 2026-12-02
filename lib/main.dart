@@ -167,8 +167,9 @@ class _TawlaAppState extends State<TawlaApp> {
         if (path.startsWith('/pos') && widget.store.authKind != AuthKind.cashier) {
           return '/login';
         }
-        // Offline (started without internet) only quick takeout and shift expenses work.
-        if (widget.store.offlineLook && path.startsWith('/pos') && path != '/pos/takeout' && path != '/pos/shifts') {
+        if (widget.store.offlineLook && path.startsWith('/pos') &&
+            path != '/pos/takeout' && path != '/pos/shifts' && path != '/pos' &&
+            path != '/pos/tables' && !path.startsWith('/pos/tables/')) {
           return '/pos/takeout';
         }
         if (path.startsWith('/admin') && widget.store.authKind != AuthKind.admin) {
@@ -394,11 +395,94 @@ class _TawlaAppState extends State<TawlaApp> {
             data: _surfaceTheme!,
             child: Directionality(
               textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-              child: child ?? const SizedBox.shrink(),
+              child: AnimatedBuilder(
+                animation: widget.store,
+                builder: (context, _) => widget.store.cafeMoveBlocked
+                    ? CafeMoveScreen(store: widget.store)
+                    : child ?? const SizedBox.shrink(),
+              ),
             ),
           );
         },
         routerConfig: router,
+      ),
+    );
+  }
+}
+
+class CafeMoveScreen extends StatelessWidget {
+  const CafeMoveScreen({super.key, required this.store});
+  final CafeStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final block = store.db.cafeMoveBlock;
+    final restarting = block == 'restart';
+    final review = block == 'pending_uploads' || block == 'route_unavailable';
+    return Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_sync_outlined, size: 48, color: CafeColors.inkMuted),
+                const SizedBox(height: 20),
+                Text(
+                  restarting
+                      ? l10n.cafeMoveRestartTitle
+                      : review
+                      ? l10n.cafeMoveReviewTitle
+                      : l10n.cafeMoveTitle,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  restarting
+                      ? l10n.cafeMoveRestartBody
+                      : review
+                      ? l10n.cafeMoveReviewBody
+                      : store.db.cafeMoveState == 'preparing'
+                      ? l10n.cafeMovePreparingBody
+                      : l10n.cafeMoveFrozenBody,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.cafeMoveUploads(store.movePendingUploads, store.moveFailedUploads),
+                  textAlign: TextAlign.center,
+                ),
+                if (store.db.cafeMoveState == 'preparing' && store.takeoutTicket.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () async {
+                      final clear = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+                        title: Text(l10n.cafeMoveClearDraft),
+                        content: Text(l10n.cafeMoveClearDraftBody),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.commonCancel)),
+                          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.cafeMoveClearDraft)),
+                        ],
+                      ));
+                      if (clear == true) await store.clearUnsentCafeMoveTicket();
+                    },
+                    child: Text(l10n.cafeMoveClearDraft),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: store.checkingCafeMove ? null : store.retryCafeMoveCheck,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.cafeMoveCheckAgain),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

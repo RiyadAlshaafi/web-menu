@@ -3,6 +3,7 @@
 export type Lang = "en" | "ar";
 
 const en = {
+  guestMaintenance: "This cafe is temporarily closed for maintenance. Please try again shortly.",
   noTables: "No tables have been created yet.",
   noOrders: "No active orders.",
   noMenu: "No menu items available.",
@@ -114,6 +115,7 @@ const en = {
 export type TextKey = keyof typeof en;
 
 const ar: Record<TextKey, string> = {
+  guestMaintenance: "المقهى مغلق مؤقتاً للصيانة. يرجى المحاولة بعد قليل.",
   noTables: "لم يتم إنشاء طاولات بعد.",
   noOrders: "لا توجد طلبات نشطة.",
   noMenu: "لا توجد عناصر في القائمة.",
@@ -219,10 +221,6 @@ const ar: Record<TextKey, string> = {
 };
 
 const dictionaries: Record<Lang, Record<TextKey, string>> = { en, ar };
-
-export function isLang(value: unknown): value is Lang {
-  return value === "en" || value === "ar";
-}
 
 export function t(lang: Lang, key: TextKey, vars: Record<string, string | number> = {}): string {
   return dictionaries[lang][key].replace(/\{(\w+)\}/g, (match, name: string) =>

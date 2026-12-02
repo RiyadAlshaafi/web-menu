@@ -26,6 +26,9 @@ extension ErrorText on AppLocalizations {
         return errNoOpenShift;
       case 'sign in as a cashier first':
         return errSignInAsCashier;
+      case 'cannot reissue':
+      case 'already reissued':
+        return reissueNotAllowed;
     }
     // Other server answers are English fallback sentences; in Arabic show
     // a translated general message rather than English text.

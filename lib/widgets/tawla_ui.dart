@@ -17,7 +17,7 @@ class TawlaTokens {
 
 /// A white panel with rounded corners, the main surface of every console page.
 class TawlaPanel extends StatelessWidget {
-  const TawlaPanel({super.key, required this.child, this.padding = const EdgeInsets.all(20), this.color = Colors.white});
+  const TawlaPanel({super.key, required this.child, this.padding = const EdgeInsets.all(20), this.color});
 
   final Widget child;
   final EdgeInsetsGeometry padding;

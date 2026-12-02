@@ -363,10 +363,20 @@ extension AppDatabaseLocal on AppDatabase {
 
   /// A paid takeout sale, numbered like the server does (monthly receipt number, shared daily
   /// order number, both in Tripoli time) and added to the shift's totals.
-  String? _localQuickTakeout(List<OrderLine> lines, String? paymentTypeId) {
+  /// [reissueOf] re-rings a sale voided today under its order number, with a new receipt number.
+  String? _localQuickTakeout(List<OrderLine> lines, String? paymentTypeId, {String? reissueOf}) {
     final cashierId = localCashierId;
     final shift = _localOpenShift;
     if (cashierId == null || shift == null) return 'sign in as a cashier first';
+    int? keptDay;
+    if (reissueOf != null) {
+      final source = _payments.where((p) => p.id == reissueOf).firstOrNull;
+      final today = _tripoliKey(DateTime.now().toUtc(), withDay: true);
+      if (source == null || !source.isVoided || source.shiftOrderNumber == null) return 'cannot reissue';
+      if (_tripoliKey(source.paidAt, withDay: true) != today) return 'cannot reissue';
+      if (_payments.any((p) => p.reissueOf == source.id)) return 'already reissued';
+      keptDay = source.shiftOrderNumber;
+    }
     final orders = <CafeOrder>[];
     final payments = <Payment>[];
     final id = Secrets.id();
@@ -389,7 +399,7 @@ extension AppDatabaseLocal on AppDatabase {
     final cashier = _cashiers.where((c) => c.id == cashierId).firstOrNull;
     final base = payments.single;
     _store.transaction(() {
-      final day = _nextLocalNumber('day:$dayKey');
+      final day = keptDay ?? _nextLocalNumber('day:$dayKey');
       final month = _nextLocalNumber('month:$yymm');
       final order = orders.single
         ..yearMonth = yymm
@@ -414,6 +424,7 @@ extension AppDatabaseLocal on AppDatabase {
         monthlyOrderNumber: month,
         shiftDisplayNumber: formatSaleNumber(yymm, day),
         monthlyDisplayNumber: formatSaleNumber(yymm, month),
+        reissueOf: reissueOf,
       );
       shift
         ..cashSales += payment.totalDue
@@ -496,6 +507,8 @@ extension AppDatabaseLocal on AppDatabase {
       monthlyDisplayNumber: payment.monthlyDisplayNumber,
       voidedAt: payment.voidedAt,
       voidReason: payment.voidReason,
+      splitGroup: payment.splitGroup,
+      reissueOf: payment.reissueOf,
       refunds: payment.refunds,
       changes: [
         ...payment.changes,
@@ -525,6 +538,7 @@ extension AppDatabaseLocal on AppDatabase {
     if (payment.isVoided) return 'already voided';
     final shift = _shifts.where((s) => s.id == payment.shiftId && s.isOpen).firstOrNull;
     if (shift == null) return 'shift closed';
+    final counted = _localBillCounts(payment);
     _store.transaction(() {
       payment
         ..voidedAt = DateTime.now().toUtc()
@@ -533,10 +547,35 @@ extension AppDatabaseLocal on AppDatabase {
       shift
         ..cashSales = max(0.0, _round2(shift.cashSales - payment.netTotal))
         ..cashRefunds = max(0.0, _round2(shift.cashRefunds - (_localIsCash(payment) ? payment.refundedTotal : 0)))
-        ..transactionCount = max(0, shift.transactionCount - 1);
+        ..transactionCount = max(0, shift.transactionCount - (counted && !_localBillCounts(payment) ? 1 : 0));
       _store.putRecords('payments', [_paymentToLocal(payment)]);
       _store.putRecords('shifts', [shift.toJson()]);
     });
+    return null;
+  }
+
+  /// Whether [payment]'s bill still counts as a sale: some part of it (a split bill is one bill)
+  /// is neither voided nor refunded down to nothing. Mirrors private.bill_counts.
+  bool _localBillCounts(Payment payment) {
+    final group = payment.splitGroup;
+    return _payments.any((p) =>
+        (p.id == payment.id || (group != null && p.splitGroup == group)) && !p.isVoided && p.netTotal > 0);
+  }
+
+  /// Voids every live part of the split bill [paymentId] belongs to, or none of them.
+  String? _localVoidPaymentGroup(String paymentId, String reason) {
+    final payment = _payments.where((p) => p.id == paymentId).firstOrNull;
+    final group = payment?.splitGroup;
+    if (payment == null || group == null) return _localVoidPayment(paymentId, reason);
+    final parts = _payments.where((p) => p.splitGroup == group && !p.isVoided).toList();
+    for (final part in parts) {
+      if (part.cashierId != localCashierId) return 'not_found';
+      if (!_shifts.any((s) => s.id == part.shiftId && s.isOpen)) return 'shift closed';
+    }
+    for (final part in parts) {
+      final error = _localVoidPayment(part.id, reason);
+      if (error != null) return error;
+    }
     return null;
   }
 
@@ -583,14 +622,17 @@ extension AppDatabaseLocal on AppDatabase {
       ],
     })
       ..changes.addAll(payment.changes);
+    final counted = _localBillCounts(payment);
+    _payments = [for (final p in _payments) p.id == paymentId ? changed : p];
+    final stillCounts = _localBillCounts(changed);
     _store.transaction(() {
       shift
         ..cashSales = max(0.0, _round2(shift.cashSales - amount))
-        ..cashRefunds = _round2(shift.cashRefunds + (_localIsCash(payment) ? amount : 0));
+        ..cashRefunds = _round2(shift.cashRefunds + (_localIsCash(payment) ? amount : 0))
+        ..transactionCount = max(0, shift.transactionCount - (counted && !stillCounts ? 1 : 0));
       _store.putRecords('payments', [_paymentToLocal(changed)]);
       _store.putRecords('shifts', [shift.toJson()]);
     });
-    _payments = [for (final p in _payments) p.id == paymentId ? changed : p];
     return null;
   }
 
@@ -685,7 +727,8 @@ extension AppDatabaseLocal on AppDatabase {
     final due = _localDue(order.lines, applyService);
     if (cashReceived < due) return 'insufficient cash';
     _store.transaction(() {
-      _localPayOrder(order, tableId, due, cashReceived, paymentTypeId, freeTable: true);
+      final group = _payments.any((p) => p.splitGroup == order.id) ? order.id : null;
+      _localPayOrder(order, tableId, due, cashReceived, paymentTypeId, freeTable: true, splitGroup: group);
     });
     return null;
   }
@@ -733,7 +776,7 @@ extension AppDatabaseLocal on AppDatabase {
       });
       _orders = [..._orders, part];
       _store.putRecords('orders', [order.toJson()]);
-      _localPayOrder(part, tableId, due, cashReceived, paymentTypeId, freeTable: false);
+      _localPayOrder(part, tableId, due, cashReceived, paymentTypeId, freeTable: false, splitGroup: order.id);
     });
     return null;
   }
@@ -741,7 +784,7 @@ extension AppDatabaseLocal on AppDatabase {
   /// Records the payment of [order] (its numbers, the shift totals) and marks it paid; frees the
   /// table when [freeTable]. Runs inside a transaction.
   void _localPayOrder(CafeOrder order, String tableId, double due, double cashReceived, String? paymentTypeId,
-      {required bool freeTable}) {
+      {required bool freeTable, String? splitGroup}) {
     final cashierId = localCashierId!;
     final shift = _localOpenShift!;
     final wanted = paymentTypeId ?? order.paymentTypeId;
@@ -772,6 +815,7 @@ extension AppDatabaseLocal on AppDatabase {
       monthlyOrderNumber: month,
       shiftDisplayNumber: formatSaleNumber(order.yearMonth ?? yymm, day),
       monthlyDisplayNumber: formatSaleNumber(yymm, month),
+      splitGroup: splitGroup,
     );
     order
       ..status = OrderStatus.paid
@@ -783,9 +827,10 @@ extension AppDatabaseLocal on AppDatabase {
         ?..status = TableStatus.free
         ..guests = 0;
     }
+    // A split bill counts once, when its last part is paid with the table.
     shift
       ..cashSales += due
-      ..transactionCount += 1;
+      ..transactionCount += freeTable ? 1 : 0;
     _store.putRecords('orders', [order.toJson()]);
     _store.putRecords('payments', [_paymentToLocal(payment)]);
     _store.putRecords('shifts', [shift.toJson()]);

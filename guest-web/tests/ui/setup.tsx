@@ -121,7 +121,9 @@ export function mockApi(respond: Responder) {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ url, method, body });
-      const result = respond(url, method, body);
+      const result = url.startsWith("/api/guest/route?")
+        ? ok({ url: "https://x.supabase.co", key: "sb_publishable_x", generation: 0 })
+        : respond(url, method, body);
       if (result instanceof Error) throw result;
       return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } });
     }),

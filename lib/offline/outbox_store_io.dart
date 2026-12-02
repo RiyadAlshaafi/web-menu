@@ -11,6 +11,15 @@ Future<OutboxStore> openOutboxStore(String serverUrl) async {
   return SqliteOutboxStore.open(p.join(folder.path, OutboxStore.fileNameFor(serverUrl)));
 }
 
+Future<({int pending, int failed})> inspectOutboxStore(String serverUrl) async {
+  final store = await openOutboxStore(serverUrl) as SqliteOutboxStore;
+  try {
+    return (pending: (await store.pending()).length, failed: (await store.failed()).length);
+  } finally {
+    store.close();
+  }
+}
+
 /// Outbox kept in a SQLite file, so saved sales survive a crash or restart.
 class SqliteOutboxStore implements OutboxStore {
   SqliteOutboxStore._(this._db);

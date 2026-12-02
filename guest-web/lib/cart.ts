@@ -153,12 +153,3 @@ export function loadCart(storage: Pick<Storage, "getItem"> | null, slug: string,
     return {};
   }
 }
-
-export function saveCart(storage: Pick<Storage, "setItem" | "removeItem"> | null, slug: string, cart: Cart): void {
-  try {
-    if (Object.keys(cart).length === 0) storage?.removeItem(cartKey(slug));
-    else storage?.setItem(cartKey(slug), JSON.stringify(cart));
-  } catch {
-    // Private mode or full storage: the cart still works for this page view.
-  }
-}

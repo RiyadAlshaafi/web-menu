@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:menu_web_v1/l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/default_locale.dart';
 import '../platform/alert_sound.dart';
 import '../data/admin_reset.dart';
 import '../data/app_database.dart';
+import '../data/cafe_route.dart';
 import '../data/error_codes.dart';
 import '../data/local_state_store.dart';
 import '../platform/device_location.dart';
@@ -22,6 +24,7 @@ import '../lan/waiter_hub.dart';
 import '../models/models.dart';
 import '../core/money.dart';
 import '../core/sales_report.dart';
+import '../core/time_format.dart';
 import '../offline/offline_sync.dart';
 import '../offline/outbox_store.dart';
 import '../core/report_error.dart';
@@ -41,6 +44,7 @@ part 'cafe_store_location.dart';
 part 'cafe_store_feedback.dart';
 part 'cafe_store_offline.dart';
 part 'cafe_store_update.dart';
+part 'cafe_store_move.dart';
 
 /// [cashier] is a till; [waiter] is a server's tablet or phone, which never handles money.
 enum AuthKind { none, admin, cashier, waiter }
@@ -65,6 +69,9 @@ class CafeStore extends ChangeNotifier {
 
   /// The quick takeout ticket being built; kept here so leaving the screen does not lose it.
   final takeoutTicket = <OrderLine>[];
+
+  /// The voided sale the takeout ticket is re-ringing under its order number, if any.
+  Payment? takeoutReissue;
   Map<String, CartState> carts = {};
   List<Payment> payments = [];
   List<PaymentType> paymentTypes = [];
@@ -96,6 +103,7 @@ class CafeStore extends ChangeNotifier {
   /// catches a ping that got lost. Without a connection the app reloads every [_pollOffline].
   static const _pollWhileLive = Duration(minutes: 10);
   static const _pollOffline = Duration(seconds: 90);
+
   /// Fingerprint of local state, computed lazily so mutations stay cheap.
   String? _syncStampCache;
   String get _syncStamp => _syncStampCache ??= _stamp();
@@ -112,6 +120,10 @@ class CafeStore extends ChangeNotifier {
   OfflineSync? offline;
   final List<OutboxItem> _localItems = [];
   Timer? _cashierPulse;
+  Timer? _movePulse;
+  bool _checkingMove = false;
+  bool _retryingMove = false;
+  bool _moveDisposed = false;
   int _lastFailedCount = 0;
 
   /// Features this install shows, from the installer's features.json (all on when there is none).
@@ -191,9 +203,15 @@ class CafeStore extends ChangeNotifier {
       await db.initLocal(await openLocalStateStore());
       await _checkAdminReset(resetFile ?? const AdminResetFile());
     } else {
-      await db.init(slot: features.slot, serverUrl: features.server?.url, serverKey: features.server?.key);
+      await db.init(
+        slot: features.slot,
+        serverId: features.server?.id ?? 1,
+        serverUrl: features.server?.url,
+        serverKey: features.server?.key,
+      );
       await _initOffline();
-      await _checkConnectionAtStart();
+      _applyMovePause();
+      if (!db.cafeMoveBlocked) await _checkConnectionAtStart();
       // Don't open on an empty app: give the first data load up to 15 seconds.
       if (!serverUnreachable) await db.waitForFirstLoad(const Duration(seconds: 15));
     }
@@ -222,6 +240,11 @@ class CafeStore extends ChangeNotifier {
       authKind = AuthKind.admin;
     }
     await _initUpdates();
+    if (!db.isLocal) {
+      await checkCafeMove();
+      _movePulse?.cancel();
+      _movePulse = Timer.periodic(const Duration(seconds: 15), (_) => unawaited(checkCafeMove()));
+    }
     notifyListeners();
     startLiveSync();
   }
@@ -275,9 +298,11 @@ class CafeStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _moveDisposed = true;
     _lifecycle?.dispose();
     stopLiveSync();
     _cashierPulse?.cancel();
+    _movePulse?.cancel();
     _reconnectProbe?.cancel();
     _linkProbe?.cancel();
     _updateTimer?.cancel();
@@ -714,6 +739,7 @@ class CafeStore extends ChangeNotifier {
     }
     authKind = AuthKind.admin;
     adminError = null;
+    await checkCafeMove();
     await db.writeRememberAdmin(remember);
     startLiveSync();
     notifyListeners();
@@ -902,6 +928,11 @@ class CafeStore extends ChangeNotifier {
     authKind = result['kind'] == 'waiter' ? AuthKind.waiter : AuthKind.cashier;
     pinBuffer = '';
     loginError = null;
+    await checkCafeMove();
+    if (db.cafeMoveBlocked) {
+      notifyListeners();
+      return true;
+    }
     if (authKind == AuthKind.waiter) {
       // No shift or receipt numbers: those belong to the till.
       startLiveSync();
@@ -979,6 +1010,7 @@ class CafeStore extends ChangeNotifier {
     currentShift = null;
     pinBuffer = '';
     takeoutTicket.clear();
+    takeoutReissue = null;
     db.cashierToken = null;
     if (db.isLocal) {
       db.localCashierId = null;

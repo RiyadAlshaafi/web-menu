@@ -7,7 +7,7 @@ import { limiter, LIMITS } from "./ratelimit";
 import { slug as slugSchema } from "./schemas";
 import type { GuestStatus, Menu, Tab } from "../types";
 
-export type TableLoad = { kind: "ok"; menu: Menu } | { kind: "not_found" } | { kind: "rate_limited" } | { kind: "error" };
+export type TableLoad = { kind: "ok"; menu: Menu } | { kind: "not_found" } | { kind: "rate_limited" } | { kind: "maintenance" } | { kind: "error" };
 
 // The table's menu for a server-rendered page: same checks as GET /api/guest/menu (slug format,
 // per-IP and per-table limits, one RPC), run once per request however many components ask.
@@ -22,6 +22,7 @@ export const loadTable = cache(async (rawSlug: string): Promise<TableLoad> => {
     if (!(await rl.limit(`page:slug:${slug}`, LIMITS.menu.slug)).success) return { kind: "rate_limited" };
     const result = await guest.menu(slug);
     if (result.ok) return { kind: "ok", menu: result.data };
+    if (result.code === "cafe_maintenance") return { kind: "maintenance" };
     return result.code === "table_not_found" ? { kind: "not_found" } : { kind: "error" };
   } catch (error) {
     console.error("guest page load failed", error);

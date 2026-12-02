@@ -75,6 +75,14 @@ void main() {
 
   group('latest.json', () {
     const hash = 'a3f1c2d4e5b6a7980112233445566778899aabbccddeeff00112233445566778';
+    test('verifies the Node release signer and rejects tampered fields', () {
+      const key = 'sTv4ZF0lV9bzOQ3z4y10WlbvaGpxwv9gKtVR-kMY-o4';
+      final manifest = jsonDecode('{"version":"1.2.0","url":"https://github.com/test/fixture/releases/download/v1.2.0/CafePOS-setup-1.2.0.exe","sha256":"5bd17a4a66c4126008a147278511f1fb55774b443fa32bf571a0ffd5a8efc073","signature":"a9byrgkoT+eidJKqup3fI696fp92/5giPbpC7LCnMWJgndktQwxOLfD9d3QXrceS/vMKGx9lUnhNaQA9LUXaCw=="}') as Map<String, dynamic>;
+      expect(ReleaseInfo.tryParse(manifest)!.isSignedBy(key), isTrue);
+      for (final change in {'version': '9.9.9', 'url': 'https://example.com', 'sha256': hash, 'signature': ''}.entries) {
+        expect(ReleaseInfo.tryParse({...manifest, change.key: change.value})!.isSignedBy(key), isFalse);
+      }
+    });
     test('a complete file is read', () {
       final info = ReleaseInfo.tryParse({'version': '1.2.0', 'url': 'https://example.com/setup.exe', 'sha256': hash.toUpperCase()});
       expect(info!.version, '1.2.0');

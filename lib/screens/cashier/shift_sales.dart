@@ -17,7 +17,8 @@ class _CashierShiftsScreenState extends State<CashierShiftsScreen> {
         ? const <Payment>[]
         : store.payments.where((payment) => payment.shiftId == shift.id && !payment.isVoided).toList();
     final sales = shiftSales.fold<double>(0, (sum, payment) => sum + payment.netTotal);
-    final txs = shiftSales.length;
+    // Refunded sales leave the count, and a split bill is one receipt.
+    final txs = countBills(shiftSales);
     final drawer = shift == null ? 0.0 : store.expectedDrawer(shift);
 
     return Padding(
@@ -265,11 +266,15 @@ class _CashierShiftsScreenState extends State<CashierShiftsScreen> {
 
   Widget _paymentLedgerRow(BuildContext context, CafeStore store, Payment payment, {bool compact = false}) {
     final place = payment.isTakeout || store.paymentIsTakeout(payment) ? context.l10n.serviceTakeout : context.l10n.cashierTableNumber(payment.tableNumber);
+    final parts = store.splitParts(payment);
+    final split = parts.length > 1
+        ? '  ·  ${context.l10n.splitPartLabel(parts.indexWhere((p) => p.id == payment.id) + 1, parts.length)}'
+        : '';
     return _ledgerRow(
       compact: compact,
       first: _twoLines(
         context.l10n.salesReceiptLine(store.receiptNumber(payment)),
-        '$place  ·  ${context.l10n.cashierOrderNumber(store.orderNumber(payment.shiftOrderNumber))}',
+        '$place  ·  ${context.l10n.cashierOrderNumber(store.orderNumber(payment.shiftOrderNumber))}$split',
       ),
       time: Text(formatTripoliTime(payment.paidAt), style: const TextStyle(fontSize: 14)),
       method: StatusBadge(store.typeName(payment.paymentTypeId), tone: BadgeTone.navy),
@@ -316,6 +321,16 @@ class _CashierShiftsScreenState extends State<CashierShiftsScreen> {
               ),
             ),
           ],
+          if (store.canReissue(payment))
+            _rowAction(
+              compact: compact,
+              icon: Icons.replay,
+              label: context.l10n.reissueAction(store.orderNumber(payment.shiftOrderNumber)),
+              onPressed: () {
+                store.startReissue(payment);
+                context.go('/pos/takeout');
+              },
+            ),
           if (store.canVoid(payment)) ...[
             const SizedBox(width: 6),
             Tooltip(

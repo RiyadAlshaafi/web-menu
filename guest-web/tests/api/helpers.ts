@@ -14,6 +14,7 @@ export function mockSupabase(reply: (name: string, args: Record<string, unknown>
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const name = url.split("/rest/v1/rpc/")[1];
+    if (name === "resolve_cafe_route") return Response.json({ ok: true, found: false });
     const args = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
     calls.push({ name, args, headers: new Headers(init?.headers) });
     const r = reply(name, args);
