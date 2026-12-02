@@ -69,33 +69,11 @@ describe("MenuScreen", () => {
     expect(screen.getAllByRole("list").some((list) => list.classList.contains("grid-cols-2"))).toBe(false);
   });
 
-  it("shows the cafe's contact links at the bottom of the menu", async () => {
-    const { contactLinks } = await import("@/lib/contact");
-    const contact = contactLinks({ phone: "0919806868", address: "Benghazi", instagram: "mycafe" });
-    mockApi(() => ok(tabEmpty));
-    await renderGuest(<MenuScreen />, { contact });
-    const section = screen.getByRole("region", { name: "Find us" });
-    expect(within(section).getByRole("link", { name: /0919806868/ })).toHaveAttribute("href", "tel:0919806868");
-    expect(within(section).getByRole("link", { name: /Benghazi/ })).toHaveAttribute("target", "_blank");
-    expect(within(section).getByRole("link", { name: "Akakus Café on Instagram" })).toHaveAttribute(
-      "href",
-      "https://www.instagram.com/mycafe",
-    );
-  });
-
-  it("jumps to the contact section from the button in the top bar", async () => {
-    const { contactLinks } = await import("@/lib/contact");
-    mockApi(() => ok(tabEmpty));
-    await renderGuest(<MenuScreen />, { contact: contactLinks({ phone: "0919806868" }) });
-    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Find us" }));
-    expect(screen.getByRole("heading", { name: "Find us" })).toHaveFocus();
-  });
-
-  it("leaves the contact section and its button out when the cafe filled nothing in", async () => {
+  it("has a Contact tab in the bottom bar, and no contact block on the menu itself", async () => {
     mockApi(() => ok(tabEmpty));
     await renderGuest(<MenuScreen />);
+    expect(within(screen.getByRole("navigation")).getByRole("link", { name: "Contact" })).toHaveAttribute("href", `/t/${SLUG}/contact?lang=en`);
     expect(screen.queryByRole("region", { name: "Find us" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Find us" })).toBeNull();
   });
 
   it("closes the dish sheet when the guest pulls it down, and keeps it after a small pull", async () => {

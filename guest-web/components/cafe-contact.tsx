@@ -4,10 +4,9 @@ import type { ReactNode } from "react";
 import { hasContact, type CafeContact, type ContactLink, type SocialKind } from "@/lib/contact";
 import { useGuest } from "./guest-provider";
 import { Icon } from "./icons";
-import { useReducedMotion } from "./landing/use-motion";
 
-// "Find us" at the bottom of the menu: one card of call / WhatsApp / map rows, then a row of
-// round social buttons. Drawn in the cafe's own colors so it fits every theme. Links arrive
+// The cafe's contact details on the Contact page: one card of call / WhatsApp / map rows, then a
+// row of round social buttons. Drawn in the cafe's own colors so it fits every theme. Links arrive
 // already checked by the server (lib/contact.ts), so they are used as they come.
 
 const SITE_NAMES: Record<SocialKind, string> = {
@@ -33,7 +32,7 @@ export function CafeContactSection({ contact }: { contact: CafeContact | undefin
   return (
     <section aria-labelledby="find-us" className="px-4 pt-6 pb-3">
       <div className="mb-3 flex items-center gap-3">
-        <h3 id="find-us" tabIndex={-1} className="scroll-mt-16 text-base font-extrabold outline-none">
+        <h3 id="find-us" className="text-base font-extrabold">
           {text("guestFindUs")}
         </h3>
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
@@ -80,29 +79,6 @@ export function CafeContactSection({ contact }: { contact: CafeContact | undefin
         </div>
       )}
     </section>
-  );
-}
-
-/** The round phone button in the menu's top bar: brings "Find us" into view and moves focus there. */
-export function ContactButton({ contact }: { contact: CafeContact | undefined }) {
-  const { text } = useGuest();
-  const reduced = useReducedMotion();
-  if (!contact || !hasContact(contact)) return null;
-  const jump = () => {
-    const heading = document.getElementById("find-us");
-    if (!heading) return;
-    heading.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
-    heading.focus({ preventScroll: true });
-  };
-  return (
-    <button
-      type="button"
-      onClick={jump}
-      aria-label={text("guestFindUs")}
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-on-header/15 transition-transform active:scale-95"
-    >
-      <PhoneGlyph />
-    </button>
   );
 }
 

@@ -105,6 +105,10 @@ const en = {
   guestDarkMode: "Dark mode",
   guestLightMode: "Light mode",
   guestOtherLang: "العربية",
+  guestNavContact: "Contact",
+  guestNoContact: "This café hasn't added its contact details yet.",
+  guestDevAsk: "Want a menu like this for your café or restaurant?",
+  guestDevBy: "Developed by",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -208,6 +212,10 @@ const ar: Record<TextKey, string> = {
   guestDarkMode: "الوضع الداكن",
   guestLightMode: "الوضع الفاتح",
   guestOtherLang: "English",
+  guestNavContact: "تواصل",
+  guestNoContact: "لم يُضف المقهى بيانات التواصل بعد.",
+  guestDevAsk: "تريد قائمة مثل هذه لمقهاك أو مطعمك؟",
+  guestDevBy: "تطوير",
 };
 
 const dictionaries: Record<Lang, Record<TextKey, string>> = { en, ar };

@@ -71,7 +71,8 @@ export function BottomNav() {
   const { href, tab, text, showToast, callStaff } = useGuest();
   const path = usePathname();
   const hasOrder = Boolean(tab?.order);
-  const onMenu = !path.endsWith("/tab") && !path.endsWith("/bill");
+  const onContact = path.endsWith("/contact");
+  const onMenu = !path.endsWith("/tab") && !path.endsWith("/bill") && !onContact;
   const onTab = path.endsWith("/tab") || path.endsWith("/bill");
 
   const item = (icon: IconName, label: string, active: boolean, enabled = true) => {
@@ -99,6 +100,9 @@ export function BottomNav() {
           {item("receipt", text("guestTableBill"), false, false)}
         </button>
       )}
+      <Link href={href("/contact")} className={cell} aria-current={onContact ? "page" : undefined}>
+        {item("store", text("guestNavContact"), onContact)}
+      </Link>
       <button type="button" className={cell} onClick={() => void callStaff()}>
         {item("bell", text("guestCallStaff"), false)}
       </button>
