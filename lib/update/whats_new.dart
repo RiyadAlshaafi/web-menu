@@ -17,6 +17,28 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
+  '2.9.13': {
+    'en': ReleaseNotes(
+      added: [
+        'After refunding a sale, tap "Re-ring" to sell it again under the same order number',
+        'A split bill is one bill: its parts are linked, and refunding one part lets you keep the rest or refund the whole bill',
+      ],
+      fixed: [
+        'Takeout and table receipts now share one number sequence',
+        'The receipt count in Shift Sales drops when a sale is refunded, and a split bill counts once',
+      ],
+    ),
+    'ar': ReleaseNotes(
+      added: [
+        'بعد استرجاع البيع، اضغط "إعادة الطلب" لبيعه من جديد بنفس رقم الطلب',
+        'الفاتورة المقسّمة فاتورة واحدة: أجزاؤها مرتبطة، وعند استرجاع جزء يمكنك إبقاء الباقي أو استرجاع الفاتورة كاملة',
+      ],
+      fixed: [
+        'إيصالات السفري والطاولات أصبحت بتسلسل أرقام واحد',
+        'عدد الإيصالات في مبيعات الوردية ينقص عند استرجاع البيع، والفاتورة المقسّمة تُحسب مرة واحدة',
+      ],
+    ),
+  },
   '2.9.12': {
     'en': ReleaseNotes(
       added: [
