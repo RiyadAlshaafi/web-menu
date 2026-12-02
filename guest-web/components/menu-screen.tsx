@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MAX_QTY, defaultOn, dishQty, lineChoices, lineKey, linePrice, normalizeOn } from "@/lib/cart";
 import { categoryName, dishName, hasDiscount, money } from "@/lib/format";
 import type { DishOption, MenuItem } from "@/lib/types";
@@ -478,25 +478,40 @@ function Stepper({ value, onChange, min = 1, label }: { value: number; onChange:
 // option that is off by default, because only turning one of those on is charged.
 function OptionGroup({ title, options, on, onToggle }: { title: string; options: DishOption[]; on: string[]; onToggle: (id: string) => void }) {
   const { lang } = useGuest();
+  const titleId = useId();
   if (options.length === 0) return null;
+  // A plain group, not a fieldset: a floated legend sat beside the first row and broke it.
   return (
-    <fieldset className="mt-3.5 rounded-[14px] bg-white px-3.5 pt-3 pb-1">
-      <legend className="float-start w-full text-xs font-extrabold tracking-[0.12em] text-muted">{title}</legend>
-      {options.map((option) => (
-        <label key={option.id} className="flex min-h-[44px] items-center gap-3 border-t border-hairline first-of-type:border-0">
-          <input
-            type="checkbox"
-            checked={on.includes(option.id)}
-            onChange={() => onToggle(option.id)}
-            className="h-5 w-5 shrink-0 accent-brand"
-          />
-          <span className="min-w-0 flex-1 text-[15px] font-bold">{dishName(option, lang)}</span>
-          {!option.defaultOn && option.price > 0 && (
-            <span className="text-sm font-bold whitespace-nowrap text-muted">+{money(option.price, lang)}</span>
-          )}
-        </label>
-      ))}
-    </fieldset>
+    <div role="group" aria-labelledby={titleId} className="mt-3.5 rounded-[14px] bg-dish-card px-3.5 pt-3 pb-1">
+      <p id={titleId} className="pb-1 text-xs font-extrabold tracking-[0.12em] text-muted">
+        {title}
+      </p>
+      <ul>
+        {options.map((option) => {
+          const checked = on.includes(option.id);
+          // An ingredient the dish comes with, taken out: show it crossed out so "no egg" reads at a glance.
+          const removed = option.defaultOn && !checked;
+          return (
+            <li key={option.id} className="border-t border-hairline first:border-0">
+              <label className="flex min-h-[48px] cursor-pointer items-center gap-3 py-1.5">
+                <span className={`min-w-0 flex-1 text-[15px] font-bold ${removed ? "text-muted line-through" : ""}`}>
+                  {dishName(option, lang)}
+                </span>
+                {!option.defaultOn && option.price > 0 && (
+                  <span className="text-sm font-bold whitespace-nowrap text-brand-ink">+{money(option.price, lang)}</span>
+                )}
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => onToggle(option.id)}
+                  className="h-5 w-5 shrink-0 accent-brand"
+                />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -553,7 +568,7 @@ function DishSheet({ item, onClose }: { item: MenuItem; onClose: () => void }) {
               on={on}
               onToggle={toggle}
             />
-            <div className="mt-3.5 flex items-center rounded-[14px] bg-white px-3.5 py-3">
+            <div className="mt-3.5 flex items-center rounded-[14px] bg-dish-card px-3.5 py-3">
               <div className="flex-1">
                 <p className="text-xs font-extrabold tracking-[0.12em] text-muted">{text("guestQuantity")}</p>
                 <p className="mt-0.5 text-[13px] text-muted">{text("guestPortionServing")}</p>

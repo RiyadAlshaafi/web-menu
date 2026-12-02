@@ -7,6 +7,7 @@ import { useGuest } from "./guest-provider";
 import { Icon, type IconName } from "./icons";
 import { useReducedMotion } from "./landing/use-motion";
 import { GuestHeader } from "./parts";
+import { useSwipeToClose } from "./use-swipe-close";
 
 export function Header({ action }: { action?: ReactNode }) {
   const { menu, text } = useGuest();
@@ -121,6 +122,7 @@ export function Sheet({
   locked?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [leaving, setLeaving] = useState(false);
   const close = useCallback(() => {
@@ -135,6 +137,9 @@ export function Sheet({
     onCloseRef.current = onClose;
     closeRef.current = close;
   }, [onClose, close]);
+  // Pulling the sheet down closes it; it has already slid away, so no exit animation plays.
+  const dismiss = useCallback(() => onCloseRef.current(), []);
+  useSwipeToClose(panel, backdrop, { enabled: !locked, reduced, onDismiss: dismiss });
   // A background tab can skip animationend; never leave an invisible sheet holding the page.
   useEffect(() => {
     if (!leaving) return;
@@ -173,7 +178,7 @@ export function Sheet({
 
   return (
     <div className={`fixed inset-0 z-40 flex items-end justify-center ${leaving ? "pointer-events-none" : ""}`}>
-      <div className={`${leaving ? "fade-out" : "fade-in"} absolute inset-0 bg-black/40`} onClick={close} aria-hidden="true" />
+      <div ref={backdrop} className={`${leaving ? "fade-out" : "fade-in"} absolute inset-0 bg-black/40`} onClick={close} aria-hidden="true" />
       <div
         ref={panel}
         role="dialog"
@@ -183,10 +188,16 @@ export function Sheet({
         onAnimationEnd={(event) => {
           if (leaving && event.target === event.currentTarget) onCloseRef.current();
         }}
-        className={`${leaving ? "sheet-out" : "sheet-in"} relative max-h-[88dvh] w-full max-w-[430px] overflow-y-auto outline-none ${
+        className={`${leaving ? "sheet-out" : "sheet-in"} relative max-h-[88dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain outline-none ${
           floating ? "mx-3 mb-4 max-w-[420px] rounded-[20px] bg-white shadow-2xl" : "rounded-t-3xl bg-page"
         }`}
       >
+        {!locked && (
+          // The grab handle: tells the guest the sheet can be pulled down. Stays on top while scrolling.
+          <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 flex h-0 justify-center">
+            <span className="mt-2 h-1.5 w-10 rounded-full bg-black/25 ring-1 ring-white/50" />
+          </div>
+        )}
         {typeof children === "function" ? children(close) : children}
       </div>
     </div>
