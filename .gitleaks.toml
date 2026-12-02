@@ -1,9 +1,10 @@
 # Secret scan settings (the "security" job in .github/workflows/checks.yml).
-# Uses gitleaks' default rules, minus one value that is public by design: the Supabase publishable
-# key, which every web page carries and which row-level security protects.
+# Uses gitleaks' default rules, minus values that are public by design:
+# - the Supabase publishable key, which every web page carries and which row-level security protects;
+# - the Ed25519 public key in test/app_update_test.dart, a test fixture that checks release signatures.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Supabase publishable key (public)"
-regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+description = "Public keys (Supabase publishable key, release-signature test key)"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''', '''sTv4ZF0lV9bzOQ3z4y10WlbvaGpxwv9gKtVR-kMY-o4''']
