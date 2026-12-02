@@ -953,5 +953,19 @@
   "whatsNewGotIt": "حسناً",
   "errBadAdminPin": "الرمز غير صحيح.",
   "devNeedsOnline": "تعذر التحقق من كلمة مرور المطور. صِل هذا الجهاز بالإنترنت وحاول مرة أخرى.",
-  "devWrongPassword": "كلمة مرور المطور غير صحيحة."
+  "devWrongPassword": "كلمة مرور المطور غير صحيحة.",
+  "contactInfoTitle": "التواصل والحسابات",
+  "contactInfoHint": "تظهر أسفل قائمة الطلب بالـ QR. اترك الخانة فارغة لإخفائها.",
+  "contactPhone": "الهاتف",
+  "contactWhatsapp": "رقم واتساب (مع رمز الدولة، مثل 218…)",
+  "contactAddress": "العنوان",
+  "contactMapUrl": "رابط الخريطة (خرائط Google)",
+  "contactInstagram": "إنستغرام",
+  "contactFacebook": "فيسبوك",
+  "contactTiktok": "تيك توك",
+  "contactSnapchat": "سناب شات",
+  "contactSocialHint": "اسم مستخدم مثل ‎@mycafe‎ أو الرابط كاملاً.",
+  "contactSave": "حفظ بيانات التواصل",
+  "contactSaved": "تم حفظ بيانات التواصل.",
+  "contactSaveFailed": "تعذر حفظ بيانات التواصل. تحقق من الاتصال وحاول مرة أخرى."
 }

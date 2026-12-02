@@ -5383,6 +5383,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong developer password.'**
   String get devWrongPassword;
+
+  /// No description provided for @contactInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact & social'**
+  String get contactInfoTitle;
+
+  /// No description provided for @contactInfoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown at the bottom of the guest QR menu. Leave a box empty to hide it.'**
+  String get contactInfoHint;
+
+  /// No description provided for @contactPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get contactPhone;
+
+  /// No description provided for @contactWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number (with country code, e.g. 218…)'**
+  String get contactWhatsapp;
+
+  /// No description provided for @contactAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get contactAddress;
+
+  /// No description provided for @contactMapUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Map link (Google Maps)'**
+  String get contactMapUrl;
+
+  /// No description provided for @contactInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get contactInstagram;
+
+  /// No description provided for @contactFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook'**
+  String get contactFacebook;
+
+  /// No description provided for @contactTiktok.
+  ///
+  /// In en, this message translates to:
+  /// **'TikTok'**
+  String get contactTiktok;
+
+  /// No description provided for @contactSnapchat.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapchat'**
+  String get contactSnapchat;
+
+  /// No description provided for @contactSocialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A username like @mycafe, or the full link.'**
+  String get contactSocialHint;
+
+  /// No description provided for @contactSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save contact details'**
+  String get contactSave;
+
+  /// No description provided for @contactSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details saved.'**
+  String get contactSaved;
+
+  /// No description provided for @contactSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the contact details. Check the connection and try again.'**
+  String get contactSaveFailed;
 }
 
 class _AppLocalizationsDelegate

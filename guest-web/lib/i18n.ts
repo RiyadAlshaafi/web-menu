@@ -96,6 +96,12 @@ const en = {
   guestExtras: "Extras",
   guestChoiceWithout: "– No {name}",
   guestChoiceWith: "+ {name}",
+  guestFindUs: "Find us",
+  guestContactCall: "Call us",
+  guestContactWhatsapp: "Message on WhatsApp",
+  guestContactMap: "Open in maps",
+  guestFollowUs: "Follow us",
+  guestSocialOn: "{cafe} on {site}",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -190,6 +196,12 @@ const ar: Record<TextKey, string> = {
   guestExtras: "الإضافات",
   guestChoiceWithout: "– بدون {name}",
   guestChoiceWith: "+ {name}",
+  guestFindUs: "تواصل معنا",
+  guestContactCall: "اتصل بنا",
+  guestContactWhatsapp: "راسلنا على واتساب",
+  guestContactMap: "افتح في الخرائط",
+  guestFollowUs: "تابعنا",
+  guestSocialOn: "{cafe} على {site}",
 };
 
 const dictionaries: Record<Lang, Record<TextKey, string>> = { en, ar };

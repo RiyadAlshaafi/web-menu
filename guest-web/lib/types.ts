@@ -1,3 +1,5 @@
+import type { CafeContact } from "./contact";
+
 // Shapes the guest API returns. Shared by the route handlers and the pages.
 export type Cafe = {
   id: string;
@@ -12,6 +14,8 @@ export type Cafe = {
   serviceChargeRate: number;
   /** How dishes are laid out: rows with a small photo, or two photo cards per row. */
   menuLayout: "list" | "grid";
+  /** Phone, map and social links for the bottom of the menu, already made safe on the server. */
+  contact?: CafeContact;
 };
 
 export type Category = { id: string; nameEn: string; nameAr: string };

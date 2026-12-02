@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_QTY, defaultOn, dishQty, lineChoices, lineKey, linePrice, normalizeOn } from "@/lib/cart";
 import { categoryName, dishName, hasDiscount, money } from "@/lib/format";
 import type { DishOption, MenuItem } from "@/lib/types";
+import { CafeContactSection, ContactButton } from "./cafe-contact";
 import { BottomNav, Header, RefusalNotice, Sheet, Toast } from "./chrome";
 import { useGuest } from "./guest-provider";
 import { Icon } from "./icons";
@@ -70,7 +71,7 @@ export function MenuScreen() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-page">
-      <Header />
+      <Header action={menu.items.length > 0 && <ContactButton contact={menu.cafe.contact} />} />
       <LocationBanner />
       <RefusalNotice />
       <main className="flex-1">
@@ -125,6 +126,7 @@ export function MenuScreen() {
                 )}
               </section>
             ))}
+            <CafeContactSection contact={menu.cafe.contact} />
             <div className="px-4 pt-2.5 pb-6">
               <PoweredBy label={text("guestPoweredBy")} />
             </div>

@@ -144,6 +144,23 @@ extension CafeStoreSettings on CafeStore {
     await db.writeGuestMenuLayout(layout);
   }
 
+  /// Contact details shown at the bottom of the guest menu, keyed like the contact_info column.
+  Map<String, String> get contactInfo {
+    final raw = cafe['contactInfo'];
+    return raw is Map ? {for (final MapEntry(:key, :value) in raw.entries) if (value is String) key as String: value} : const {};
+  }
+
+  /// Saves the contact details, dropping empty ones so the guest page shows only what is filled.
+  Future<void> saveContactInfo(Map<String, String> info) async {
+    final cleaned = {
+      for (final MapEntry(:key, :value) in info.entries)
+        if (value.trim().isNotEmpty) key: value.trim(),
+    };
+    await db.writeContactInfo(cleaned);
+    cafe = db.cafe;
+    notifyListeners();
+  }
+
   /// Guests can only order while a cashier device is online (off until the admin turns it on).
   bool get requireCashierOnline => cafe['requireCashierOnline'] as bool? ?? false;
 

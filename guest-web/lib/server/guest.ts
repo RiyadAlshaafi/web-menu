@@ -2,6 +2,7 @@ import { z } from "zod";
 import { codeForDbError } from "./errors";
 import type { Outcome } from "./handler";
 import { callRpc, type RpcName } from "./rpc";
+import { contactLinks } from "../contact";
 import type { Done, GuestStatus, LocationVerdict, Menu, OrderSent, Tab, TableClaim } from "../types";
 
 // One function per endpoint. Each makes exactly one RPC call and maps its result; RPC output is
@@ -73,6 +74,8 @@ const menuSchema = z
       service_charge_rate: money,
       // Missing until the guest_menu_layout migration is applied; anything unknown is the list.
       menu_layout: z.enum(["list", "grid"]).catch("list"),
+      // Missing until the cafe_contact_info migration is applied; a bad value shows no contact.
+      contact: z.record(z.string(), z.string()).nullish().catch(null),
     }),
     table: z.object({ number: text }),
     categories: z.array(z.object({ id: z.string(), name_en: text, name_ar: text })),
@@ -107,6 +110,7 @@ const menuSchema = z
         cardColor: m.cafe.card_color,
         serviceChargeRate: m.cafe.service_charge_rate,
         menuLayout: m.cafe.menu_layout,
+        contact: contactLinks(m.cafe.contact),
       },
       table: { number: m.table.number },
       categories: m.categories.map((c) => ({ id: c.id, nameEn: c.name_en, nameAr: c.name_ar })),

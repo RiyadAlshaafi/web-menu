@@ -148,13 +148,21 @@ export async function renderGuest(
     lang = "en",
     path = `/t/${SLUG}`,
     layout = "list",
-  }: { status?: GuestStatus | null; tab?: Tab | null; lang?: "en" | "ar"; path?: string; layout?: "list" | "grid" } = {},
+    contact,
+  }: {
+    status?: GuestStatus | null;
+    tab?: Tab | null;
+    lang?: "en" | "ar";
+    path?: string;
+    layout?: "list" | "grid";
+    contact?: Menu["cafe"]["contact"];
+  } = {},
 ) {
   const { render } = await import("@testing-library/react");
   const { GuestProvider } = await import("@/components/guest-provider");
   nav.path = path;
   return render(
-    <GuestProvider slug={SLUG} lang={lang} initialMenu={{ ...menu(), cafe: { ...menu().cafe, menuLayout: layout } }} initialStatus={status} initialTab={tab}>
+    <GuestProvider slug={SLUG} lang={lang} initialMenu={{ ...menu(), cafe: { ...menu().cafe, menuLayout: layout, contact } }} initialStatus={status} initialTab={tab}>
       {ui}
     </GuestProvider>,
   );

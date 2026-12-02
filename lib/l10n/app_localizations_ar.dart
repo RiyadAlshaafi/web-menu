@@ -3018,4 +3018,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get devWrongPassword => 'كلمة مرور المطور غير صحيحة.';
+
+  @override
+  String get contactInfoTitle => 'التواصل والحسابات';
+
+  @override
+  String get contactInfoHint =>
+      'تظهر أسفل قائمة الطلب بالـ QR. اترك الخانة فارغة لإخفائها.';
+
+  @override
+  String get contactPhone => 'الهاتف';
+
+  @override
+  String get contactWhatsapp => 'رقم واتساب (مع رمز الدولة، مثل 218…)';
+
+  @override
+  String get contactAddress => 'العنوان';
+
+  @override
+  String get contactMapUrl => 'رابط الخريطة (خرائط Google)';
+
+  @override
+  String get contactInstagram => 'إنستغرام';
+
+  @override
+  String get contactFacebook => 'فيسبوك';
+
+  @override
+  String get contactTiktok => 'تيك توك';
+
+  @override
+  String get contactSnapchat => 'سناب شات';
+
+  @override
+  String get contactSocialHint => 'اسم مستخدم مثل ‎@mycafe‎ أو الرابط كاملاً.';
+
+  @override
+  String get contactSave => 'حفظ بيانات التواصل';
+
+  @override
+  String get contactSaved => 'تم حفظ بيانات التواصل.';
+
+  @override
+  String get contactSaveFailed =>
+      'تعذر حفظ بيانات التواصل. تحقق من الاتصال وحاول مرة أخرى.';
 }

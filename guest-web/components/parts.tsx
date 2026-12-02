@@ -32,7 +32,18 @@ export function CafeBadge({ name, logoUrl, size, className = "" }: { name: strin
   );
 }
 
-export function GuestHeader({ cafeName, logoUrl, subtitle }: { cafeName: string; logoUrl: string; subtitle: string }) {
+export function GuestHeader({
+  cafeName,
+  logoUrl,
+  subtitle,
+  action,
+}: {
+  cafeName: string;
+  logoUrl: string;
+  subtitle: string;
+  /** An optional button at the end of the bar, such as the menu's contact button. */
+  action?: ReactNode;
+}) {
   return (
     <header className="flex items-center gap-3 bg-brand-header px-[18px] pt-4 pb-3.5 text-on-header">
       <CafeBadge name={cafeName} logoUrl={logoUrl} size={42} className="bg-on-header/15" />
@@ -40,6 +51,7 @@ export function GuestHeader({ cafeName, logoUrl, subtitle }: { cafeName: string;
         <h1 className="truncate text-lg font-extrabold">{cafeName}</h1>
         <p className="mt-0.5 text-[13px] opacity-80">{subtitle}</p>
       </div>
+      {action}
     </header>
   );
 }

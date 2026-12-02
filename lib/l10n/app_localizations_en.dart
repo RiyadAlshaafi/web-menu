@@ -3034,4 +3034,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devWrongPassword => 'Wrong developer password.';
+
+  @override
+  String get contactInfoTitle => 'Contact & social';
+
+  @override
+  String get contactInfoHint =>
+      'Shown at the bottom of the guest QR menu. Leave a box empty to hide it.';
+
+  @override
+  String get contactPhone => 'Phone';
+
+  @override
+  String get contactWhatsapp =>
+      'WhatsApp number (with country code, e.g. 218…)';
+
+  @override
+  String get contactAddress => 'Address';
+
+  @override
+  String get contactMapUrl => 'Map link (Google Maps)';
+
+  @override
+  String get contactInstagram => 'Instagram';
+
+  @override
+  String get contactFacebook => 'Facebook';
+
+  @override
+  String get contactTiktok => 'TikTok';
+
+  @override
+  String get contactSnapchat => 'Snapchat';
+
+  @override
+  String get contactSocialHint => 'A username like @mycafe, or the full link.';
+
+  @override
+  String get contactSave => 'Save contact details';
+
+  @override
+  String get contactSaved => 'Contact details saved.';
+
+  @override
+  String get contactSaveFailed =>
+      'Couldn\'t save the contact details. Check the connection and try again.';
 }

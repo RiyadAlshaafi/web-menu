@@ -8,13 +8,14 @@ import { Icon, type IconName } from "./icons";
 import { useReducedMotion } from "./landing/use-motion";
 import { GuestHeader } from "./parts";
 
-export function Header() {
+export function Header({ action }: { action?: ReactNode }) {
   const { menu, text } = useGuest();
   return (
     <GuestHeader
       cafeName={menu.cafe.name}
       logoUrl={menu.cafe.logoUrl}
       subtitle={text("guestTableDineIn", { number: menu.table.number })}
+      action={action}
     />
   );
 }

@@ -1344,5 +1344,19 @@
   "whatsNewGotIt": "Got it",
   "errBadAdminPin": "Wrong PIN.",
   "devNeedsOnline": "Could not check the developer password. Connect this device to the internet and try again.",
-  "devWrongPassword": "Wrong developer password."
+  "devWrongPassword": "Wrong developer password.",
+  "contactInfoTitle": "Contact & social",
+  "contactInfoHint": "Shown at the bottom of the guest QR menu. Leave a box empty to hide it.",
+  "contactPhone": "Phone",
+  "contactWhatsapp": "WhatsApp number (with country code, e.g. 218…)",
+  "contactAddress": "Address",
+  "contactMapUrl": "Map link (Google Maps)",
+  "contactInstagram": "Instagram",
+  "contactFacebook": "Facebook",
+  "contactTiktok": "TikTok",
+  "contactSnapchat": "Snapchat",
+  "contactSocialHint": "A username like @mycafe, or the full link.",
+  "contactSave": "Save contact details",
+  "contactSaved": "Contact details saved.",
+  "contactSaveFailed": "Couldn't save the contact details. Check the connection and try again."
 }

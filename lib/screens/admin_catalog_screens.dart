@@ -12,6 +12,7 @@ import '../widgets/cafe_dialogs.dart';
 import '../widgets/cafe_widgets.dart';
 import '../widgets/tawla_ui.dart';
 import 'admin_brand_settings.dart';
+import 'admin_contact_card.dart';
 import 'admin_feedback_card.dart';
 import 'admin_printers_kitchens_card.dart';
 import 'admin_receipt_editor.dart';
@@ -411,6 +412,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       ),
       // Local mode has no guest QR menu, so menuDesign is never allowed there.
       (store.allows(AppFeature.receiptEditor) ? const ReceiptEditorCard() : null, store.allows(AppFeature.menuDesign) ? const GuestMenuLayoutCard() : null),
+      // Contact details live on the guest QR menu too, so they follow the same switch.
+      (null, store.allows(AppFeature.menuDesign) ? const ContactInfoCard() : null),
     ];
     final left = [for (final (card, _) in rows) ?card];
     final right = [for (final (_, card) in rows) ?card];

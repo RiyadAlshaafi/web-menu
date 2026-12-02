@@ -648,7 +648,21 @@ class AppDatabase {
       'takeoutLayout': restaurant['takeout_layout'] as String? ?? 'cards',
       'guestMenuLayout': restaurant['guest_menu_layout'] as String? ?? 'list',
       'receiptSettings': restaurant['receipt_settings'] is Map ? Map<String, dynamic>.from(restaurant['receipt_settings'] as Map) : <String, dynamic>{},
+      'contactInfo': await _loadContactInfo(id),
     };
+  }
+
+  /// Read on its own so a database without the cafe_contact_info migration still loads the cafe.
+  Future<Map<String, String>> _loadContactInfo(String id) async {
+    try {
+      final row = await client!.from('restaurants').select('contact_info').eq('id', id).maybeSingle();
+      final raw = row?['contact_info'];
+      if (raw is! Map) return const {};
+      return {for (final MapEntry(:key, :value) in raw.entries) if (value is String) key as String: value};
+    } on PostgrestException catch (error, stackTrace) {
+      reportError('load contact info', error, stackTrace);
+      return const {};
+    }
   }
 
   Future<List<dynamic>?> _selectOrEmpty(Future<dynamic> query, String label) async {
@@ -1299,6 +1313,17 @@ class AppDatabase {
       await connection.from('restaurants').update({'qr_theme': theme}).eq('id', id);
     }
     _cafe = {..._cafe, 'qrTheme': theme};
+    _saveLocalSettingsIfLocal();
+  }
+
+  /// Saves the guest menu contact details (phone, address, map link, social accounts).
+  Future<void> writeContactInfo(Map<String, String> info) async {
+    final connection = client;
+    final id = restaurantId;
+    if (connection != null && id != null) {
+      await connection.from('restaurants').update({'contact_info': info}).eq('id', id);
+    }
+    _cafe = {..._cafe, 'contactInfo': info};
     _saveLocalSettingsIfLocal();
   }
 
