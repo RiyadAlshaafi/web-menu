@@ -17,7 +17,7 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
-  '2.9.13': {
+  '2.9.14': {
     'en': ReleaseNotes(
       added: [
         'After refunding a sale, tap "Re-ring" to sell it again under the same order number',
