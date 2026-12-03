@@ -20,10 +20,7 @@ class _FakeCosts implements CostRepository {
   final Map<String, CostRecipeLine> _lines;
 
   @override
-  bool get available => true;
-
-  @override
-  Future<({List<CostMaterial> materials, List<CostRecipeLine> lines, String? error})> load() async =>
+  Future<CostData> load() async =>
       (materials: _materials.values.toList(), lines: _lines.values.toList(), error: null);
 
   @override

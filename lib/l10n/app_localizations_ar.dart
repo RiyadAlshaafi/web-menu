@@ -3324,4 +3324,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get costsPriceBasis =>
       'الأسعار من آخر شراء لكل مادة. لا تشمل المصروفات الأخرى مثل الأجور والإيجار.';
+
+  @override
+  String get costsUnitInUse =>
+      'هذه المادة مستخدمة في وصفة، فلا يمكن تحويلها بين الوزن والحجم والقطع.';
 }

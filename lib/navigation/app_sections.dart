@@ -12,7 +12,6 @@ class AppSection {
     this.match,
     this.feature,
     this.orFeature,
-    this.onlineOnly = false,
   });
 
   final String path;
@@ -28,11 +27,7 @@ class AppSection {
   /// phones alike).
   final AppFeature? orFeature;
 
-  /// Needs the café's server: hidden on offline installs, whose local database has no such data.
-  final bool onlineOnly;
-
   bool shownIn(FeatureSet features) {
-    if (onlineOnly && features.mode == InstallMode.offline) return false;
     final needed = feature;
     if (needed == null || features.allows(needed)) return true;
     final other = orFeature;
@@ -71,7 +66,7 @@ class AppSections {
     // sign-in and are blocked on Cashier-only devices; the server's row security does the rest.
     AppSection(
       path: '/admin/costs',
-      onlineOnly: true,
+      feature: AppFeature.costCalculator,
       labelOf: (l) => l.navCosts,
       crumbOf: (l) => l.navCosts,
       icon: Icons.calculate_outlined,

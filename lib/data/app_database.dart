@@ -25,6 +25,7 @@ import 'local_state_store.dart';
 import 'sales_history.dart';
 
 part 'app_database_local.dart';
+part 'app_database_local_costs.dart';
 part 'app_database_local_dev.dart';
 
 /// Asks the server at [origin] whether [password] is the developer password, without a Supabase

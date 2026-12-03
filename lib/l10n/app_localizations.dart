@@ -5917,6 +5917,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.'**
   String get costsPriceBasis;
+
+  /// No description provided for @costsUnitInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This material is in a recipe, so it can\'t switch between weight, volume and pieces.'**
+  String get costsUnitInUse;
 }
 
 class _AppLocalizationsDelegate

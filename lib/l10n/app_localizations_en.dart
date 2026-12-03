@@ -3344,4 +3344,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get costsPriceBasis =>
       'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.';
+
+  @override
+  String get costsUnitInUse =>
+      'This material is in a recipe, so it can\'t switch between weight, volume and pieces.';
 }

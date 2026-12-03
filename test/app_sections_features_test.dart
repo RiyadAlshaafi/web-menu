@@ -15,7 +15,7 @@ void main() {
   test('core only keeps the always-on and standard sections', () {
     expect(
       _paths(AppSections.visible(AppSections.admin, coreOnly)),
-      ['/admin/dashboard', '/admin/menu', '/admin/costs', '/admin/sales', '/admin/wages', '/admin/settings'],
+      ['/admin/dashboard', '/admin/menu', '/admin/sales', '/admin/wages', '/admin/settings'],
     );
     expect(_paths(AppSections.visible(AppSections.cashier, coreOnly)), ['/pos/takeout', '/pos/log', '/pos/shifts']);
   });
@@ -55,12 +55,15 @@ void main() {
     expect(cashier, contains('/pos'), reason: 'live alerts come with tables');
   });
 
-  test('materials and costs show online only and go to the first page when offline', () {
-    expect(_paths(AppSections.visible(AppSections.admin, FeatureSet.all)), contains('/admin/costs'));
-    final offline = FeatureSet.fromKeys(const ['reports'], mode: InstallMode.offline);
-    expect(_paths(AppSections.visible(AppSections.admin, offline)), isNot(contains('/admin/costs')));
-    expect(AppSections.blockedRedirect('/admin/costs', offline), '/admin/dashboard');
-    expect(AppSections.blockedRedirect('/admin/costs', FeatureSet.all), isNull);
+  test('materials and costs show online and offline when ticked, and not when unticked', () {
+    for (final mode in InstallMode.values) {
+      final ticked = FeatureSet.fromKeys(const ['reports', 'cost_calculator'], mode: mode);
+      expect(_paths(AppSections.visible(AppSections.admin, ticked)), contains('/admin/costs'), reason: mode.key);
+      expect(AppSections.blockedRedirect('/admin/costs', ticked), isNull);
+      final unticked = FeatureSet.fromKeys(const ['reports'], mode: mode);
+      expect(_paths(AppSections.visible(AppSections.admin, unticked)), isNot(contains('/admin/costs')));
+      expect(AppSections.blockedRedirect('/admin/costs', unticked), '/admin/dashboard');
+    }
   });
 
   test('cashier and waiter devices never reach materials and costs', () {

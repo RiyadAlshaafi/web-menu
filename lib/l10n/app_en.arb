@@ -1445,5 +1445,6 @@
   "costsGapNoMaterial": "A material in this recipe was deleted",
   "costsGapUnitMismatch": "{name}: the recipe unit does not match the material's unit",
   "@costsGapUnitMismatch": {"placeholders": {"name": {"type": "String"}}},
-  "costsPriceBasis": "Prices come from each material's last purchase. Other expenses such as wages and rent are not included."
+  "costsPriceBasis": "Prices come from each material's last purchase. Other expenses such as wages and rent are not included.",
+  "costsUnitInUse": "This material is in a recipe, so it can't switch between weight, volume and pieces."
 }

@@ -157,6 +157,7 @@ void main() {
       AppFeature.languages,
       AppFeature.takeoutLayout,
       AppFeature.receiptEditor,
+      AppFeature.costCalculator,
     ]);
     expect(AppFeature.offeredIn(InstallMode.online), AppFeature.values);
   });

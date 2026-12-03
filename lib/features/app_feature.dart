@@ -60,7 +60,9 @@ enum AppFeature {
   /// The choice of how guests see the menu after scanning a table's QR code.
   menuDesign('menu_design', addedLater: true),
   /// The receipts and printouts editor in Settings.
-  receiptEditor('receipt_editor', worksOffline: true, addedLater: true);
+  receiptEditor('receipt_editor', worksOffline: true, addedLater: true),
+  /// Owner-only Materials & Costs: material prices from purchases and each dish's material cost.
+  costCalculator('cost_calculator', worksOffline: true, addedLater: true);
 
   const AppFeature(this.key, {this.worksOffline = false, this.addedLater = false, this.standard = false});
 

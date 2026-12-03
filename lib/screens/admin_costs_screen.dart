@@ -59,7 +59,11 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
     final error = await write();
     if (!mounted) return false;
     if (error != null) {
-      final text = error == CostRepository.duplicateName ? l10n.costsDuplicateName : l10n.errorText(error);
+      final text = switch (error) {
+        CostRepository.duplicateName => l10n.costsDuplicateName,
+        CostRepository.unitInUse => l10n.costsUnitInUse,
+        _ => l10n.errorText(error),
+      };
       messenger.showSnackBar(SnackBar(content: Text(text)));
       return false;
     }
