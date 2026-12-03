@@ -5587,6 +5587,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the contact details. Check the connection and try again.'**
   String get contactSaveFailed;
+
+  /// No description provided for @navCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials & Costs'**
+  String get navCosts;
+
+  /// No description provided for @costsTabMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get costsTabMaterials;
+
+  /// No description provided for @costsTabCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost Calculator'**
+  String get costsTabCalculator;
+
+  /// No description provided for @costsMaterialsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what you buy and what you paid. The price per unit is worked out for you.'**
+  String get costsMaterialsHelp;
+
+  /// No description provided for @costsAddMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Add material'**
+  String get costsAddMaterial;
+
+  /// No description provided for @costsEditMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit material'**
+  String get costsEditMaterial;
+
+  /// No description provided for @costsMaterialName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get costsMaterialName;
+
+  /// No description provided for @costsPriceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per'**
+  String get costsPriceUnit;
+
+  /// No description provided for @costsLastPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Last purchase (optional)'**
+  String get costsLastPurchase;
+
+  /// No description provided for @costsPackCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get costsPackCount;
+
+  /// No description provided for @costsPackSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of one pack'**
+  String get costsPackSize;
+
+  /// No description provided for @costsTotalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total paid'**
+  String get costsTotalPaid;
+
+  /// No description provided for @costsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {amount}'**
+  String costsReceived(String amount);
+
+  /// No description provided for @costsPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per {unit}'**
+  String costsPerUnit(String price, String unit);
+
+  /// No description provided for @costsNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No price'**
+  String get costsNoPrice;
+
+  /// No description provided for @costsNoMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials yet. Add your first one, like coffee beans or milk.'**
+  String get costsNoMaterials;
+
+  /// No description provided for @costsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get costsSave;
+
+  /// No description provided for @costsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get costsSaved;
+
+  /// No description provided for @costsDeleteMaterialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete material'**
+  String get costsDeleteMaterialTitle;
+
+  /// No description provided for @costsDeleteMaterialConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? It is also removed from every recipe.'**
+  String costsDeleteMaterialConfirm(String name);
+
+  /// No description provided for @costsInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number above zero.'**
+  String get costsInvalidNumber;
+
+  /// No description provided for @costsPurchaseIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in all purchase fields, or leave them all empty.'**
+  String get costsPurchaseIncomplete;
+
+  /// No description provided for @costsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get costsNameRequired;
+
+  /// No description provided for @costsDuplicateName.
+  ///
+  /// In en, this message translates to:
+  /// **'A material with this name already exists.'**
+  String get costsDuplicateName;
+
+  /// No description provided for @costsUnitG.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get costsUnitG;
+
+  /// No description provided for @costsUnitKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get costsUnitKg;
+
+  /// No description provided for @costsUnitMl.
+  ///
+  /// In en, this message translates to:
+  /// **'mL'**
+  String get costsUnitMl;
+
+  /// No description provided for @costsUnitL.
+  ///
+  /// In en, this message translates to:
+  /// **'L'**
+  String get costsUnitL;
+
+  /// No description provided for @costsUnitPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'piece'**
+  String get costsUnitPiece;
+
+  /// No description provided for @costsCalculatorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a dish and add the materials one serving uses. Low and high amounts are optional.'**
+  String get costsCalculatorHelp;
+
+  /// No description provided for @costsPickDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish'**
+  String get costsPickDish;
+
+  /// No description provided for @costsNoDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add dishes to the menu first.'**
+  String get costsNoDishes;
+
+  /// No description provided for @costsAddToRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a material'**
+  String get costsAddToRecipe;
+
+  /// No description provided for @costsEditLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit amount'**
+  String get costsEditLine;
+
+  /// No description provided for @costsMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get costsMaterial;
+
+  /// No description provided for @costsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get costsUnit;
+
+  /// No description provided for @costsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual amount'**
+  String get costsAmount;
+
+  /// No description provided for @costsLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low (optional)'**
+  String get costsLow;
+
+  /// No description provided for @costsHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High (optional)'**
+  String get costsHigh;
+
+  /// No description provided for @costsAmountsOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Low must not be above usual, and usual not above high.'**
+  String get costsAmountsOrder;
+
+  /// No description provided for @costsNeedMaterialsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add materials on the Materials tab first.'**
+  String get costsNeedMaterialsFirst;
+
+  /// No description provided for @costsAllMaterialsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Every material is already in this recipe.'**
+  String get costsAllMaterialsUsed;
+
+  /// No description provided for @costsPerServing.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per serving'**
+  String costsPerServing(String amount);
+
+  /// No description provided for @costsMaterialCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Material cost'**
+  String get costsMaterialCost;
+
+  /// No description provided for @costsSellingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling price'**
+  String get costsSellingPrice;
+
+  /// No description provided for @costsAmountLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left after materials'**
+  String get costsAmountLeft;
+
+  /// No description provided for @costsComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get costsComplete;
+
+  /// No description provided for @costsIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get costsIncomplete;
+
+  /// No description provided for @costsIncompleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The totals count only the lines that have a cost. Still missing:'**
+  String get costsIncompleteNote;
+
+  /// No description provided for @costsGapNoRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'No recipe yet for this dish.'**
+  String get costsGapNoRecipe;
+
+  /// No description provided for @costsGapNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: no purchase price'**
+  String costsGapNoPrice(String name);
+
+  /// No description provided for @costsGapNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: no amount per serving'**
+  String costsGapNoAmount(String name);
+
+  /// No description provided for @costsGapNoMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'A material in this recipe was deleted'**
+  String get costsGapNoMaterial;
+
+  /// No description provided for @costsGapUnitMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: the recipe unit does not match the material\'s unit'**
+  String costsGapUnitMismatch(String name);
+
+  /// No description provided for @costsPriceBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.'**
+  String get costsPriceBasis;
 }
 
 class _AppLocalizationsDelegate

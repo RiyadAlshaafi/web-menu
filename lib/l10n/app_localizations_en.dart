@@ -3156,4 +3156,192 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contactSaveFailed =>
       'Couldn\'t save the contact details. Check the connection and try again.';
+
+  @override
+  String get navCosts => 'Materials & Costs';
+
+  @override
+  String get costsTabMaterials => 'Materials';
+
+  @override
+  String get costsTabCalculator => 'Cost Calculator';
+
+  @override
+  String get costsMaterialsHelp =>
+      'Add what you buy and what you paid. The price per unit is worked out for you.';
+
+  @override
+  String get costsAddMaterial => 'Add material';
+
+  @override
+  String get costsEditMaterial => 'Edit material';
+
+  @override
+  String get costsMaterialName => 'Name';
+
+  @override
+  String get costsPriceUnit => 'Price per';
+
+  @override
+  String get costsLastPurchase => 'Last purchase (optional)';
+
+  @override
+  String get costsPackCount => 'Packs';
+
+  @override
+  String get costsPackSize => 'Size of one pack';
+
+  @override
+  String get costsTotalPaid => 'Total paid';
+
+  @override
+  String costsReceived(String amount) {
+    return 'Received $amount';
+  }
+
+  @override
+  String costsPerUnit(String price, String unit) {
+    return '$price per $unit';
+  }
+
+  @override
+  String get costsNoPrice => 'No price';
+
+  @override
+  String get costsNoMaterials =>
+      'No materials yet. Add your first one, like coffee beans or milk.';
+
+  @override
+  String get costsSave => 'Save';
+
+  @override
+  String get costsSaved => 'Saved.';
+
+  @override
+  String get costsDeleteMaterialTitle => 'Delete material';
+
+  @override
+  String costsDeleteMaterialConfirm(String name) {
+    return 'Delete $name? It is also removed from every recipe.';
+  }
+
+  @override
+  String get costsInvalidNumber => 'Enter a number above zero.';
+
+  @override
+  String get costsPurchaseIncomplete =>
+      'Fill in all purchase fields, or leave them all empty.';
+
+  @override
+  String get costsNameRequired => 'Enter a name.';
+
+  @override
+  String get costsDuplicateName => 'A material with this name already exists.';
+
+  @override
+  String get costsUnitG => 'g';
+
+  @override
+  String get costsUnitKg => 'kg';
+
+  @override
+  String get costsUnitMl => 'mL';
+
+  @override
+  String get costsUnitL => 'L';
+
+  @override
+  String get costsUnitPiece => 'piece';
+
+  @override
+  String get costsCalculatorHelp =>
+      'Pick a dish and add the materials one serving uses. Low and high amounts are optional.';
+
+  @override
+  String get costsPickDish => 'Dish';
+
+  @override
+  String get costsNoDishes => 'Add dishes to the menu first.';
+
+  @override
+  String get costsAddToRecipe => 'Add a material';
+
+  @override
+  String get costsEditLine => 'Edit amount';
+
+  @override
+  String get costsMaterial => 'Material';
+
+  @override
+  String get costsUnit => 'Unit';
+
+  @override
+  String get costsAmount => 'Usual amount';
+
+  @override
+  String get costsLow => 'Low (optional)';
+
+  @override
+  String get costsHigh => 'High (optional)';
+
+  @override
+  String get costsAmountsOrder =>
+      'Low must not be above usual, and usual not above high.';
+
+  @override
+  String get costsNeedMaterialsFirst =>
+      'Add materials on the Materials tab first.';
+
+  @override
+  String get costsAllMaterialsUsed =>
+      'Every material is already in this recipe.';
+
+  @override
+  String costsPerServing(String amount) {
+    return '$amount per serving';
+  }
+
+  @override
+  String get costsMaterialCost => 'Material cost';
+
+  @override
+  String get costsSellingPrice => 'Selling price';
+
+  @override
+  String get costsAmountLeft => 'Left after materials';
+
+  @override
+  String get costsComplete => 'Complete';
+
+  @override
+  String get costsIncomplete => 'Incomplete';
+
+  @override
+  String get costsIncompleteNote =>
+      'The totals count only the lines that have a cost. Still missing:';
+
+  @override
+  String get costsGapNoRecipe => 'No recipe yet for this dish.';
+
+  @override
+  String costsGapNoPrice(String name) {
+    return '$name: no purchase price';
+  }
+
+  @override
+  String costsGapNoAmount(String name) {
+    return '$name: no amount per serving';
+  }
+
+  @override
+  String get costsGapNoMaterial => 'A material in this recipe was deleted';
+
+  @override
+  String costsGapUnitMismatch(String name) {
+    return '$name: the recipe unit does not match the material\'s unit';
+  }
+
+  @override
+  String get costsPriceBasis =>
+      'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.';
 }

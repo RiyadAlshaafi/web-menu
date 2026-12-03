@@ -3138,4 +3138,190 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get contactSaveFailed =>
       'تعذر حفظ بيانات التواصل. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get navCosts => 'المواد والتكاليف';
+
+  @override
+  String get costsTabMaterials => 'المواد';
+
+  @override
+  String get costsTabCalculator => 'حاسبة التكلفة';
+
+  @override
+  String get costsMaterialsHelp =>
+      'أضف ما تشتريه وما دفعته، ويُحسب سعر الوحدة تلقائياً.';
+
+  @override
+  String get costsAddMaterial => 'إضافة مادة';
+
+  @override
+  String get costsEditMaterial => 'تعديل المادة';
+
+  @override
+  String get costsMaterialName => 'الاسم';
+
+  @override
+  String get costsPriceUnit => 'السعر لكل';
+
+  @override
+  String get costsLastPurchase => 'آخر شراء (اختياري)';
+
+  @override
+  String get costsPackCount => 'عدد العبوات';
+
+  @override
+  String get costsPackSize => 'حجم العبوة الواحدة';
+
+  @override
+  String get costsTotalPaid => 'المبلغ المدفوع';
+
+  @override
+  String costsReceived(String amount) {
+    return 'المستلم $amount';
+  }
+
+  @override
+  String costsPerUnit(String price, String unit) {
+    return '$price لكل $unit';
+  }
+
+  @override
+  String get costsNoPrice => 'بدون سعر';
+
+  @override
+  String get costsNoMaterials =>
+      'لا توجد مواد بعد. أضف أول مادة، مثل البن أو الحليب.';
+
+  @override
+  String get costsSave => 'حفظ';
+
+  @override
+  String get costsSaved => 'تم الحفظ.';
+
+  @override
+  String get costsDeleteMaterialTitle => 'حذف المادة';
+
+  @override
+  String costsDeleteMaterialConfirm(String name) {
+    return 'حذف $name؟ ستُزال أيضاً من كل الوصفات.';
+  }
+
+  @override
+  String get costsInvalidNumber => 'أدخل رقماً أكبر من صفر.';
+
+  @override
+  String get costsPurchaseIncomplete =>
+      'املأ كل حقول الشراء أو اتركها كلها فارغة.';
+
+  @override
+  String get costsNameRequired => 'أدخل اسماً.';
+
+  @override
+  String get costsDuplicateName => 'توجد مادة بهذا الاسم من قبل.';
+
+  @override
+  String get costsUnitG => 'غ';
+
+  @override
+  String get costsUnitKg => 'كغ';
+
+  @override
+  String get costsUnitMl => 'مل';
+
+  @override
+  String get costsUnitL => 'لتر';
+
+  @override
+  String get costsUnitPiece => 'قطعة';
+
+  @override
+  String get costsCalculatorHelp =>
+      'اختر صنفاً وأضف المواد التي تستهلكها الحصة الواحدة. الكمية الدنيا والعليا اختياريتان.';
+
+  @override
+  String get costsPickDish => 'الصنف';
+
+  @override
+  String get costsNoDishes => 'أضف أصنافاً إلى القائمة أولاً.';
+
+  @override
+  String get costsAddToRecipe => 'إضافة مادة';
+
+  @override
+  String get costsEditLine => 'تعديل الكمية';
+
+  @override
+  String get costsMaterial => 'المادة';
+
+  @override
+  String get costsUnit => 'الوحدة';
+
+  @override
+  String get costsAmount => 'الكمية المعتادة';
+
+  @override
+  String get costsLow => 'الدنيا (اختياري)';
+
+  @override
+  String get costsHigh => 'العليا (اختياري)';
+
+  @override
+  String get costsAmountsOrder =>
+      'يجب ألا تزيد الدنيا عن المعتادة، ولا المعتادة عن العليا.';
+
+  @override
+  String get costsNeedMaterialsFirst => 'أضف المواد من تبويب المواد أولاً.';
+
+  @override
+  String get costsAllMaterialsUsed => 'كل المواد موجودة في هذه الوصفة.';
+
+  @override
+  String costsPerServing(String amount) {
+    return '$amount للحصة';
+  }
+
+  @override
+  String get costsMaterialCost => 'تكلفة المواد';
+
+  @override
+  String get costsSellingPrice => 'سعر البيع';
+
+  @override
+  String get costsAmountLeft => 'المتبقي بعد المواد';
+
+  @override
+  String get costsComplete => 'مكتمل';
+
+  @override
+  String get costsIncomplete => 'غير مكتمل';
+
+  @override
+  String get costsIncompleteNote =>
+      'المجاميع تشمل فقط الأسطر التي لها تكلفة. ما زال ناقصاً:';
+
+  @override
+  String get costsGapNoRecipe => 'لا توجد وصفة لهذا الصنف بعد.';
+
+  @override
+  String costsGapNoPrice(String name) {
+    return '$name: لا يوجد سعر شراء';
+  }
+
+  @override
+  String costsGapNoAmount(String name) {
+    return '$name: لا توجد كمية للحصة';
+  }
+
+  @override
+  String get costsGapNoMaterial => 'حُذفت مادة من هذه الوصفة';
+
+  @override
+  String costsGapUnitMismatch(String name) {
+    return '$name: وحدة الوصفة لا تطابق وحدة المادة';
+  }
+
+  @override
+  String get costsPriceBasis =>
+      'الأسعار من آخر شراء لكل مادة. لا تشمل المصروفات الأخرى مثل الأجور والإيجار.';
 }

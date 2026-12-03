@@ -331,6 +331,13 @@ class _TawlaAppState extends State<TawlaApp> {
               ),
             ),
             GoRoute(
+              path: '/admin/costs',
+              pageBuilder: (_, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: DeferredView(load: _loadAdmin, builder: () => admin_ui.AdminCostsScreen()),
+              ),
+            ),
+            GoRoute(
               path: '/admin/wages',
               pageBuilder: (_, state) => NoTransitionPage(
                 key: state.pageKey,

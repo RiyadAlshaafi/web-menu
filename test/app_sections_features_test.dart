@@ -15,7 +15,7 @@ void main() {
   test('core only keeps the always-on and standard sections', () {
     expect(
       _paths(AppSections.visible(AppSections.admin, coreOnly)),
-      ['/admin/dashboard', '/admin/menu', '/admin/sales', '/admin/wages', '/admin/settings'],
+      ['/admin/dashboard', '/admin/menu', '/admin/costs', '/admin/sales', '/admin/wages', '/admin/settings'],
     );
     expect(_paths(AppSections.visible(AppSections.cashier, coreOnly)), ['/pos/takeout', '/pos/log', '/pos/shifts']);
   });
@@ -53,5 +53,18 @@ void main() {
     final cashier = _paths(AppSections.visible(AppSections.cashier, offline));
     expect(cashier, contains('/pos/tables'), reason: 'tables work offline as open tabs');
     expect(cashier, contains('/pos'), reason: 'live alerts come with tables');
+  });
+
+  test('materials and costs show online only and go to the first page when offline', () {
+    expect(_paths(AppSections.visible(AppSections.admin, FeatureSet.all)), contains('/admin/costs'));
+    final offline = FeatureSet.fromKeys(const ['reports'], mode: InstallMode.offline);
+    expect(_paths(AppSections.visible(AppSections.admin, offline)), isNot(contains('/admin/costs')));
+    expect(AppSections.blockedRedirect('/admin/costs', offline), '/admin/dashboard');
+    expect(AppSections.blockedRedirect('/admin/costs', FeatureSet.all), isNull);
+  });
+
+  test('cashier and waiter devices never reach materials and costs', () {
+    expect(_paths(AppSections.cashier), isNot(contains('/admin/costs')));
+    expect(AppSections.waiterRedirect('/admin/costs'), '/login');
   });
 }
