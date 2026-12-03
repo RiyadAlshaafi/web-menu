@@ -32,6 +32,10 @@ part 'app_database_local_dev.dart';
 /// connection: offline mode never opens one, so this works like the Windows setup's check. Null
 /// when the server can't be asked.
 Future<bool?> askDevAccess(String origin, String anonKey, String password) async {
+  if (origin.isEmpty || anonKey.isEmpty) {
+    reportError('dev access', StateError('no server address or key on this device'));
+    return null;
+  }
   try {
     final response = await http
         .post(
@@ -40,7 +44,10 @@ Future<bool?> askDevAccess(String origin, String anonKey, String password) async
           body: jsonEncode({'p_password': password}),
         )
         .timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) {
+      reportError('dev access', StateError('server answered ${response.statusCode}'));
+      return null;
+    }
     return jsonDecode(response.body) == true;
   } catch (error, stackTrace) {
     reportError('dev access', error, stackTrace);
@@ -237,7 +244,23 @@ class AppDatabase {
   Future<void> initLocal(LocalStateStore store) async {
     _clear();
     _localStore = store;
+    // Offline still needs the server address for the few online checks it makes, such as the
+    // developer password.
+    await _loadServerFromEnvFile();
     _loadLocal();
+  }
+
+  /// A build made without the server address compiled in reads it from a `.env` file.
+  static Future<void> _loadServerFromEnvFile() async {
+    if (_compiledUrl.trim().isNotEmpty && _compiledAnonKey.trim().isNotEmpty) return;
+    final env = await loadLocalEnv();
+    _fileUrl = env['SUPABASE_URL'] ?? env['NEXT_PUBLIC_SUPABASE_URL'] ?? '';
+    _fileAnonKey =
+        env['SUPABASE_ANON_KEY'] ??
+        env['SUPABASE_PUBLISHABLE_KEY'] ??
+        env['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] ??
+        env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ??
+        '';
   }
 
   /// [slot] is the cafe slot picked in setup; it wins over a link saved earlier on this device.
@@ -249,16 +272,7 @@ class AppDatabase {
     }
     _serverUrl = serverUrl ?? '';
     _serverKey = serverUrl == null ? '' : serverKey ?? '';
-    if (_compiledUrl.trim().isEmpty || _compiledAnonKey.trim().isEmpty) {
-      final env = await loadLocalEnv();
-      _fileUrl = env['SUPABASE_URL'] ?? env['NEXT_PUBLIC_SUPABASE_URL'] ?? '';
-      _fileAnonKey =
-          env['SUPABASE_ANON_KEY'] ??
-          env['SUPABASE_PUBLISHABLE_KEY'] ??
-          env['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] ??
-          env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ??
-          '';
-    }
+    await _loadServerFromEnvFile();
     if (!isConfigured) {
       debugPrint(
         'Supabase is not configured. For Windows, put SUPABASE_URL and SUPABASE_ANON_KEY in .env or build with tool/build_windows.ps1.',
@@ -2085,10 +2099,7 @@ class AppDatabase {
   /// Whether [password] is the developer password. The server always decides, offline mode too, so
   /// this PC holds no copy of it. Null when the server can't be asked.
   Future<bool?> checkDevAccess(String password) async {
-    if (client == null) {
-      if (!isConfigured) return null;
-      return askDevAccess(supabaseUrl, supabaseAnonKey, password);
-    }
+    if (client == null) return askDevAccess(supabaseUrl, supabaseAnonKey, password);
     try {
       final raw = await client!.rpc('check_dev_access', params: {'p_password': password});
       return raw == true;

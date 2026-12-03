@@ -1289,27 +1289,8 @@ class _DevLogoState extends State<_DevLogo> {
     if (taps < 7) return;
     taps = 0;
     started = null;
-    final password = TextEditingController();
-    final entered = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.devPasswordTitle),
-        content: TextField(
-          controller: password,
-          obscureText: true,
-          autofocus: true,
-          onSubmitted: (value) => Navigator.pop(context, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, password.text),
-            child: Text(context.l10n.commonOk),
-          ),
-        ],
-      ),
-    );
+    final entered = await showDialog<String>(context: context, builder: (_) => const _DevPasswordDialog());
     final value = entered ?? '';
-    password.dispose();
     if (!mounted || value.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
@@ -1329,6 +1310,44 @@ class _DevLogoState extends State<_DevLogo> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(onTap: _hit, child: widget.child);
+  }
+}
+
+/// Asks for the developer password. It owns its text box, so the box is disposed only after the
+/// dialog's closing animation has finished with it.
+class _DevPasswordDialog extends StatefulWidget {
+  const _DevPasswordDialog();
+
+  @override
+  State<_DevPasswordDialog> createState() => _DevPasswordDialogState();
+}
+
+class _DevPasswordDialogState extends State<_DevPasswordDialog> {
+  final password = TextEditingController();
+
+  @override
+  void dispose() {
+    password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.devPasswordTitle),
+      content: TextField(
+        controller: password,
+        obscureText: true,
+        autofocus: true,
+        onSubmitted: (value) => Navigator.pop(context, value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, password.text),
+          child: Text(context.l10n.commonOk),
+        ),
+      ],
+    );
   }
 }
 

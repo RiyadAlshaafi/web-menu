@@ -92,4 +92,34 @@ void main() {
 
     expect(find.text('admin login page'), findsOneWidget);
   });
+
+  testWidgets('the developer password dialog closes without using a disposed text box', (tester) async {
+    tester.view.physicalSize = const Size(1800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // The test font overflows the brand row; only a disposed-controller error fails this test.
+    final errors = <String>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = (details) {
+      final text = details.exceptionAsString();
+      if (!text.contains('overflowed')) errors.add(text);
+    };
+    addTearDown(() => FlutterError.onError = previous);
+    await tester.pumpWidget(_app(const AdminAuthScreen(), _RecordingStore()));
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.text('Test Cafe'));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.devPasswordTitle), findsOneWidget);
+
+    await tester.tap(find.text(l10n.commonOk));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.devPasswordTitle), findsNothing);
+    expect(errors, isEmpty);
+  });
 }

@@ -139,47 +139,10 @@ class _DevScreenState extends State<DevScreen> {
     bool requireCheckbox = false,
     String actionLabel = 'Delete',
   }) async {
-    final typed = TextEditingController();
-    var checked = false;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(body),
-              const SizedBox(height: 12),
-              TextField(
-                controller: typed,
-                decoration: const InputDecoration(labelText: 'Type DELETE to confirm'),
-                onChanged: (_) => setLocal(() {}),
-              ),
-              if (requireCheckbox)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: checked,
-                  title: const Text('I understand this cannot be undone.'),
-                  onChanged: (value) => setLocal(() => checked = value ?? false),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(
-              style: CafeButtons.destructiveFilled,
-              onPressed: typed.text == 'DELETE' && (!requireCheckbox || checked)
-                  ? () => Navigator.pop(context, true)
-                  : null,
-              child: Text(actionLabel),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _TypeDeleteDialog(title: title, body: body, requireCheckbox: requireCheckbox, actionLabel: actionLabel),
     );
-    typed.dispose();
     return ok == true;
   }
 
@@ -769,6 +732,66 @@ class _GuestUrlEditorState extends State<_GuestUrlEditor> {
           const SizedBox(height: 6),
           Text(error!, style: const TextStyle(color: CafeColors.alert, fontWeight: FontWeight.w700)),
         ],
+      ],
+    );
+  }
+}
+
+/// "Type DELETE to confirm". It owns its text box, so the box is disposed only after the dialog's
+/// closing animation has finished with it.
+class _TypeDeleteDialog extends StatefulWidget {
+  const _TypeDeleteDialog({required this.title, required this.body, required this.requireCheckbox, required this.actionLabel});
+
+  final String title;
+  final String body;
+  final bool requireCheckbox;
+  final String actionLabel;
+
+  @override
+  State<_TypeDeleteDialog> createState() => _TypeDeleteDialogState();
+}
+
+class _TypeDeleteDialogState extends State<_TypeDeleteDialog> {
+  final typed = TextEditingController();
+  bool checked = false;
+
+  @override
+  void dispose() {
+    typed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.body),
+          const SizedBox(height: 12),
+          TextField(
+            controller: typed,
+            decoration: const InputDecoration(labelText: 'Type DELETE to confirm'),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (widget.requireCheckbox)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: checked,
+              title: const Text('I understand this cannot be undone.'),
+              onChanged: (value) => setState(() => checked = value ?? false),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(
+          style: CafeButtons.destructiveFilled,
+          onPressed: typed.text == 'DELETE' && (!widget.requireCheckbox || checked) ? () => Navigator.pop(context, true) : null,
+          child: Text(widget.actionLabel),
+        ),
       ],
     );
   }
