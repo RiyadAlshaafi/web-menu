@@ -1,30 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { hasContact, type CafeContact, type ContactLink, type SocialKind } from "@/lib/contact";
 import { useGuest } from "./guest-provider";
 import { Icon } from "./icons";
 
 // The cafe's contact details on the Contact page: one card of call / WhatsApp / map rows, then a
-// row of round social buttons in each site's brand colors. The card uses the cafe's own colors. Links arrive
-// already checked by the server (lib/contact.ts), so they are used as they come.
+// row of round social buttons whose icons are drawn in each site's brand color. The buttons and
+// card use the cafe's own colors. Links arrive already checked by the server (lib/contact.ts), so they are used as they come.
 
 const SITE_NAMES: Record<SocialKind, string> = {
   instagram: "Instagram",
   facebook: "Facebook",
   tiktok: "TikTok",
   snapchat: "Snapchat",
-};
-
-// Each site's own brand colors, so guests recognise the button at a glance in every theme.
-const SITE_COLORS: Record<SocialKind, { background: string; color: string }> = {
-  instagram: {
-    background: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
-    color: "#ffffff",
-  },
-  facebook: { background: "#1877f2", color: "#ffffff" },
-  tiktok: { background: "#000000", color: "#ffffff" },
-  snapchat: { background: "#fffc00", color: "#000000" },
 };
 
 export function CafeContactSection({ contact }: { contact: CafeContact | undefined }) {
@@ -80,8 +69,7 @@ export function CafeContactSection({ contact }: { contact: CafeContact | undefin
                   href={social.href}
                   {...external(social.href)}
                   aria-label={text("guestSocialOn", { cafe: menu.cafe.name, site: SITE_NAMES[social.kind] })}
-                  className="grid size-11 place-items-center rounded-full shadow-sm transition-transform active:scale-95"
-                  style={SITE_COLORS[social.kind]}
+                  className="grid size-11 place-items-center rounded-full border border-border bg-dish-card text-brand-ink transition-transform active:scale-95"
                 >
                   <SocialGlyph kind={social.kind} />
                 </a>
@@ -98,7 +86,9 @@ function external(href: string) {
   return href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
 
-function Glyph({ children }: { children: ReactNode }) {
+type GlyphProps = { children: ReactNode; stroke?: string; fill?: string; strokeWidth?: number };
+
+function Glyph({ children, stroke = "currentColor", fill = "none", strokeWidth = 1.8 }: GlyphProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -106,9 +96,9 @@ function Glyph({ children }: { children: ReactNode }) {
       height={20}
       aria-hidden="true"
       focusable="false"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -143,19 +133,32 @@ function PinGlyph() {
   );
 }
 
+// Brand colors for the icon lines. TikTok keeps the page's ink so it reads in light and dark.
+const FACEBOOK_BLUE = "#1877f2";
+const SNAPCHAT_YELLOW = "#fffc00";
+const INSTAGRAM_STOPS = ["#feda75", "#fa7e1e", "#d62976", "#962fbf", "#4f5bd5"];
+
 function SocialGlyph({ kind }: { kind: SocialKind }) {
+  const gradientId = `ig-${useId().replace(/:/g, "")}`;
   switch (kind) {
     case "instagram":
       return (
-        <Glyph>
+        <Glyph stroke={`url(#${gradientId})`}>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="1" x2="1" y2="0">
+              {INSTAGRAM_STOPS.map((color, index) => (
+                <stop key={color} offset={index / (INSTAGRAM_STOPS.length - 1)} stopColor={color} />
+              ))}
+            </linearGradient>
+          </defs>
           <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
           <circle cx="12" cy="12" r="4" />
-          <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
+          <circle cx="17.2" cy="6.8" r="0.6" fill={`url(#${gradientId})`} />
         </Glyph>
       );
     case "facebook":
       return (
-        <Glyph>
+        <Glyph stroke={FACEBOOK_BLUE} strokeWidth={2.2}>
           <path d="M15 4.5h-1.5A3.5 3.5 0 0 0 10 8v12.5M7.5 11.5h7" />
         </Glyph>
       );
@@ -167,8 +170,10 @@ function SocialGlyph({ kind }: { kind: SocialKind }) {
         </Glyph>
       );
     case "snapchat":
+      // Yellow alone would vanish on a light page, so the ghost is yellow with a dark outline, like
+      // Snapchat's own logo.
       return (
-        <Glyph>
+        <Glyph stroke="#1f1f1f" fill={SNAPCHAT_YELLOW}>
           <path d="M12 3.5c2.9 0 4.8 2.1 4.8 5v2.2l1.6-.5c.5 0 .7.6.3.9l-1.9 1.1c.6 1.7 1.9 3 3.4 3.4-.3.7-1.3 1-2.3 1.1l-.4 1.2c-1-.2-1.9-.2-2.8.3-.8.5-1.6.9-2.7.9s-1.9-.4-2.7-.9c-.9-.5-1.8-.5-2.8-.3l-.4-1.2c-1-.1-2-.4-2.3-1.1 1.5-.4 2.8-1.7 3.4-3.4L5.3 11.1c-.4-.3-.2-.9.3-.9l1.6.5V8.5c0-2.9 1.9-5 4.8-5z" />
         </Glyph>
       );
