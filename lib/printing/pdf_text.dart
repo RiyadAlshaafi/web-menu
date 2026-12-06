@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 /// Shared Arabic-capable font for every PDF. The app UI keeps its own font.
@@ -77,6 +78,7 @@ pw.Widget pdfText(
   double? size,
   bool bold = false,
   bool fixedWidth = false,
+  PdfColor? color,
 }) {
   final arabic = pdfHasArabic(value);
   // Neither embedded font has the long dash shown for an empty value.
@@ -86,6 +88,7 @@ pw.Widget pdfText(
     fontFallback: [bold ? PdfFonts._helveticaBold : PdfFonts._helvetica],
     fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
     fontSize: size,
+    color: color,
   );
   pw.Text run(String run, bool rtl, {pw.TextAlign? align}) => pw.Text(
         rtl ? pdfMirrorBrackets(run) : run,

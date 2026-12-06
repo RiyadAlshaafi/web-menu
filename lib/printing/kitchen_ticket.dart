@@ -5,7 +5,6 @@ import 'package:menu_web_v1/l10n/app_localizations.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/choice_labels.dart';
 import '../core/report_error.dart';
 import '../core/time_format.dart';
 import '../features/app_feature.dart';
@@ -307,8 +306,9 @@ class TillPrinters {
   }
 }
 
-/// One kitchen ticket as slip lines: the kitchen, order number, table or takeout, then each dish
-/// with how many and its choices (removed ingredients first, then added toppings). No prices.
+/// One kitchen ticket as slip lines: the kitchen on a black band, the order number in a box, table
+/// or takeout, then each dish with how many and its choices: removed ingredients first as bold
+/// "NO …", then toppings as bold "+ ADD …". Dashed lines part the dishes. No prices.
 List<SlipLine> kitchenSlip({
   required AppLocalizations l10n,
   required String number,
@@ -319,20 +319,32 @@ List<SlipLine> kitchenSlip({
   String? kitchen,
 }) =>
     [
-      SlipText(l10n.kitchenTicketTitle, center: true, size: 14, bold: true),
-      if (kitchen != null && kitchen.isNotEmpty) SlipText(kitchen, center: true, size: 16, bold: true),
+      SlipText(
+        kitchen != null && kitchen.isNotEmpty ? kitchen : l10n.kitchenTicketTitle,
+        center: true,
+        size: 16,
+        bold: true,
+        inverse: true,
+      ),
+      const SlipGap(8),
+      if (number.isNotEmpty) SlipText(l10n.cashierOrderNumber(number), center: true, size: 26, bold: true, boxed: true),
       const SlipGap(4),
-      if (number.isNotEmpty) SlipText(l10n.cashierOrderNumber(number), center: true, size: 24, bold: true),
       SlipText(where, center: true, size: 18, bold: true),
-      if (added) SlipText(l10n.kitchenTicketAdded, center: true, size: 13, bold: true),
-      SlipText(formatTripoliDateTime(at), center: true),
-      const SlipDivider(),
-      for (final line in lines) ...[
-        SlipText('${line.qty} × ${line.name}', size: 15, bold: true),
-        for (final choice in [...line.choices.where((choice) => !choice.on), ...line.choices.where((choice) => choice.on)])
-          SlipText(choiceText(choice, l10n.localeName, without: l10n.dishChoiceWithout), size: 12, indent: true),
-        const SlipGap(),
+      SlipText(formatTripoliDateTime(at), center: true, size: 10),
+      if (added) ...[
+        const SlipGap(4),
+        SlipText(l10n.kitchenTicketAdded, center: true, size: 13, bold: true, inverse: true),
       ],
+      const SlipDivider(),
+      for (final (index, line) in lines.indexed) ...[
+        if (index > 0) const SlipDivider(dashed: true),
+        SlipText('${line.qty} × ${line.name}', size: 16, bold: true),
+        for (final choice in line.choices.where((choice) => !choice.on))
+          SlipText(l10n.kitchenChoiceNo(choice.displayName(l10n.localeName)), size: 13, bold: true, indent: true),
+        for (final choice in line.choices.where((choice) => choice.on))
+          SlipText(l10n.kitchenChoiceAdd(choice.displayName(l10n.localeName)), size: 13, bold: true, indent: true),
+      ],
+      const SlipDivider(),
     ];
 
 /// One kitchen ticket on a roll [paperMm] wide; see [kitchenSlip].

@@ -2338,6 +2338,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get kitchenTicketAdded => 'إضافة على الطلب';
 
   @override
+  String kitchenChoiceNo(String name) {
+    return 'بدون $name';
+  }
+
+  @override
+  String kitchenChoiceAdd(String name) {
+    return '+ إضافة $name';
+  }
+
+  @override
   String get kitchenTestDish => 'طبق تجريبي';
 
   @override

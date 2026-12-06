@@ -24,7 +24,15 @@ sealed class SlipLine {
 
 /// A line of text, centered or following its language.
 final class SlipText extends SlipLine {
-  const SlipText(this.text, {this.center = false, this.size = 10, this.bold = false, this.indent = false});
+  const SlipText(
+    this.text, {
+    this.center = false,
+    this.size = 10,
+    this.bold = false,
+    this.indent = false,
+    this.inverse = false,
+    this.boxed = false,
+  });
 
   final String text;
   final bool center;
@@ -34,8 +42,14 @@ final class SlipText extends SlipLine {
   /// Set in a little, under the line above (a dish's choices on a kitchen ticket).
   final bool indent;
 
+  /// White on a black band, for a heading that must catch the eye.
+  final bool inverse;
+
+  /// Inside a thick box, for the number the kitchen or customer looks for.
+  final bool boxed;
+
   @override
-  String toString() => 'text($text,$center,$size,$bold,$indent)';
+  String toString() => 'text($text,$center,$size,$bold,$indent,$inverse,$boxed)';
 }
 
 /// A label and its amount on one line, such as "Total  25.00".
@@ -51,10 +65,13 @@ final class SlipPair extends SlipLine {
 }
 
 final class SlipDivider extends SlipLine {
-  const SlipDivider();
+  const SlipDivider({this.dashed = false});
+
+  /// A light dashed line, between items of one list rather than between sections.
+  final bool dashed;
 
   @override
-  String toString() => 'divider';
+  String toString() => dashed ? 'divider(dashed)' : 'divider';
 }
 
 final class SlipGap extends SlipLine {
@@ -120,12 +137,11 @@ Future<Uint8List> slipPdf(List<SlipLine> lines, {required int paperMm}) async {
         children: [
           for (final line in lines)
             switch (line) {
-              SlipText(:final text, :final center, :final size, :final bold, :final indent) => pw.Padding(
-                  padding: pw.EdgeInsets.symmetric(horizontal: indent ? 12 * scale : 0),
-                  child: pdfText(text, align: center ? pw.TextAlign.center : null, size: size * scale, bold: bold),
-                ),
+              SlipText() => _text(line, scale),
               SlipPair(:final label, :final value, :final bold) => _pair(label, value, bold: bold, size: 10 * scale),
-              SlipDivider() => pw.Divider(),
+              SlipDivider(:final dashed) => dashed
+                  ? pw.Divider(thickness: 0.6, borderStyle: pw.BorderStyle.dashed, height: 8)
+                  : pw.Divider(),
               SlipGap(:final height) => pw.SizedBox(height: height),
               SlipLogo(:final url) => switch (logos[url]) {
                   final logo? => pw.Center(child: pw.Image(logo, height: 48 * scale)),
@@ -137,6 +153,32 @@ Future<Uint8List> slipPdf(List<SlipLine> lines, {required int paperMm}) async {
     ),
   );
   return doc.save();
+}
+
+/// One [SlipText], plain, on a black band or in a box.
+pw.Widget _text(SlipText line, double scale) {
+  final text = pdfText(
+    line.text,
+    align: line.center ? pw.TextAlign.center : null,
+    size: line.size * scale,
+    bold: line.bold,
+    color: line.inverse ? PdfColors.white : null,
+  );
+  if (line.inverse) {
+    return pw.Container(
+      color: PdfColors.black,
+      padding: pw.EdgeInsets.symmetric(vertical: 3 * scale, horizontal: 4 * scale),
+      child: text,
+    );
+  }
+  if (line.boxed) {
+    return pw.Container(
+      decoration: pw.BoxDecoration(border: pw.Border.all(width: 2), borderRadius: pw.BorderRadius.circular(4)),
+      padding: pw.EdgeInsets.symmetric(vertical: 4 * scale, horizontal: 6 * scale),
+      child: text,
+    );
+  }
+  return pw.Padding(padding: pw.EdgeInsets.symmetric(horizontal: line.indent ? 12 * scale : 0), child: text);
 }
 
 /// Label and value on one line; with Arabic in either, the value goes to the left.

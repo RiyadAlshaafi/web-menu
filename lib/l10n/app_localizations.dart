@@ -4196,6 +4196,18 @@ abstract class AppLocalizations {
   /// **'ADDED TO THE ORDER'**
   String get kitchenTicketAdded;
 
+  /// No description provided for @kitchenChoiceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'NO {name}'**
+  String kitchenChoiceNo(String name);
+
+  /// No description provided for @kitchenChoiceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'+ ADD {name}'**
+  String kitchenChoiceAdd(String name);
+
   /// No description provided for @kitchenTestDish.
   ///
   /// In en, this message translates to:

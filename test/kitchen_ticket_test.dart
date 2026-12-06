@@ -6,6 +6,7 @@ import 'package:menu_web_v1/data/app_database.dart';
 import 'package:menu_web_v1/l10n/app_localizations.dart';
 import 'package:menu_web_v1/models/models.dart';
 import 'package:menu_web_v1/printing/kitchen_ticket.dart';
+import 'package:menu_web_v1/printing/slip.dart';
 import 'package:menu_web_v1/state/cafe_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -199,6 +200,38 @@ void main() {
       );
       expect(bytes, isNotEmpty);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    }
+  });
+
+  test('removed items print bold as NO, toppings as + ADD, with a line between dishes', () {
+    const choices = [
+      LineChoice(id: 'cheese', nameAr: 'جبنة', nameEn: 'Extra cheese', on: true, price: 1.5),
+      LineChoice(id: 'onion', nameAr: 'بصل', nameEn: 'Onion', on: false),
+    ];
+    for (final (locale, no, add) in const [('en', 'NO Onion', '+ ADD Extra cheese'), ('ar', 'بدون بصل', '+ إضافة جبنة')]) {
+      final l10n = lookupAppLocalizations(Locale(locale));
+
+      final slip = kitchenSlip(
+        l10n: l10n,
+        number: '12',
+        where: l10n.cashierTableShort('5'),
+        added: false,
+        at: DateTime.utc(2026, 12, 6, 12),
+        lines: [
+          OrderLine(menuItemId: 'burger', name: 'Burger', qty: 2, unitPrice: 20, choices: choices),
+          OrderLine(menuItemId: 'latte', name: 'Latte', qty: 1, unitPrice: 7),
+        ],
+      );
+
+      final texts = slip.whereType<SlipText>().toList();
+      final removed = texts.firstWhere((line) => line.text == no);
+      final topping = texts.firstWhere((line) => line.text == add);
+      expect(removed.bold, isTrue, reason: '$locale: a removed item must stand out');
+      expect(topping.bold, isTrue);
+      expect(texts.indexOf(removed), lessThan(texts.indexOf(topping)), reason: 'removals first');
+      final burger = slip.indexWhere((line) => line is SlipText && line.text == '2 × Burger');
+      final latte = slip.indexWhere((line) => line is SlipText && line.text == '1 × Latte');
+      expect(slip.sublist(burger, latte).whereType<SlipDivider>(), isNotEmpty, reason: 'a line between dishes');
     }
   });
 
