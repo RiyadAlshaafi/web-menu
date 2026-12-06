@@ -307,6 +307,74 @@ class SalesReport {
   /// sold first: the same rules as admin_dish_sales.
   static List<ReportDish> dishesSold(Iterable<CafeOrder> orders, Iterable<Payment> kept) {
     final paid = {for (final payment in kept) payment.orderId};
+    return _tally(orders.where((order) => paid.contains(order.id)), kept);
+  }
+
+  /// Dishes sold in each of [periods] (see [reportPeriods]): an order counts once, on the Tripoli
+  /// day of its first kept payment; a dish given back counts against its payment's period. The
+  /// same rules as admin_dish_sales_periods.
+  static List<DishSalesPeriod> dishesSoldByPeriod(
+    Iterable<CafeOrder> orders,
+    Iterable<Payment> payments,
+    List<({DateTime from, DateTime to})> periods,
+  ) {
+    int? periodOf(DateTime instant) {
+      final day = tripoliDay(instant);
+      for (var i = 0; i < periods.length; i++) {
+        if (!day.isBefore(periods[i].from) && !day.isAfter(periods[i].to)) return i;
+      }
+      return null;
+    }
+
+    final kept = payments.where((payment) => !payment.isVoided).toList();
+    final firstPaid = <String, DateTime>{};
+    for (final payment in kept) {
+      final seen = firstPaid[payment.orderId];
+      if (seen == null || payment.paidAt.isBefore(seen)) firstPaid[payment.orderId] = payment.paidAt;
+    }
+    // Profit uses money actually charged, including receipt-level adjustments.
+    // Keep list-price/best-seller reporting separate from this allocation.
+    final charged = <String, double>{};
+    for (final payment in kept) {
+      charged.update(payment.orderId, (v) => v + payment.totalDue, ifAbsent: () => payment.totalDue);
+    }
+    final ordersIn = [for (final _ in periods) <CafeOrder>[]];
+    for (final order in orders) {
+      final paidAt = firstPaid[order.id];
+      final index = paidAt == null ? null : periodOf(paidAt);
+      if (index != null) ordersIn[index].add(order);
+    }
+    final paymentsIn = [for (final _ in periods) <Payment>[]];
+    for (final payment in kept) {
+      final index = periodOf(payment.paidAt);
+      if (index != null) paymentsIn[index].add(payment);
+    }
+    return [
+      for (var i = 0; i < periods.length; i++)
+        DishSalesPeriod(from: periods[i].from, to: periods[i].to, dishes: _tally(ordersIn[i], paymentsIn[i], chargedByOrder: charged)),
+    ];
+  }
+
+  /// The periods in an admin_dish_sales_periods answer; null when it is not one.
+  static List<DishSalesPeriod>? periodsFromJson(Object? value) {
+    if (value is! List) return null;
+    final periods = <DishSalesPeriod>[];
+    for (final row in value) {
+      if (row is! Map) return null;
+      final from = DateTime.tryParse(row['from'] as String? ?? '');
+      final to = DateTime.tryParse(row['to'] as String? ?? '');
+      if (from == null || to == null) return null;
+      periods.add(DishSalesPeriod(from: from, to: to, dishes: dishesFromJson(row['dishes'])));
+    }
+    return periods;
+  }
+
+  /// Dishes on [sold] orders less the dishes given back on [payments], most sold first.
+  static List<ReportDish> _tally(
+    Iterable<CafeOrder> sold,
+    Iterable<Payment> payments, {
+    Map<String, double>? chargedByOrder,
+  }) {
     final dishes = <String, ReportDish>{};
     void add(String? menuItemId, String name, int qty, double total) {
       final id = menuItemId == null || menuItemId.isEmpty ? null : menuItemId;
@@ -315,13 +383,22 @@ class SalesReport {
       dishes[key] = ReportDish(id: id, name: seen?.name ?? name, qty: (seen?.qty ?? 0) + qty, total: (seen?.total ?? 0) + total);
     }
 
-    for (final order in orders) {
-      if (!paid.contains(order.id)) continue;
+    for (final order in sold) {
+      final charged = chargedByOrder?[order.id];
+      final subtotal = order.lines.fold<double>(0, (sum, line) => sum + line.total);
+      final qty = order.itemCount;
       for (final line in order.lines) {
-        add(line.menuItemId, line.name, line.qty, line.total);
+        final allocated = charged == null
+            ? line.total
+            : subtotal > 0
+                ? charged * line.total / subtotal
+                : qty > 0
+                    ? charged * line.qty / qty
+                    : 0.0;
+        add(line.menuItemId, line.name, line.qty, allocated);
       }
     }
-    for (final payment in kept) {
+    for (final payment in payments) {
       for (final refund in payment.refunds) {
         add(refund.menuItemId, refund.name, -refund.qty, -refund.amount);
       }
@@ -329,4 +406,32 @@ class SalesReport {
     dishes.removeWhere((_, dish) => dish.qty <= 0);
     return dishes.values.toList()..sort((a, b) => a.qty != b.qty ? b.qty.compareTo(a.qty) : b.total.compareTo(a.total));
   }
+}
+
+/// Dishes sold from [from] to [to] (Tripoli days, both included).
+class DishSalesPeriod {
+  const DishSalesPeriod({required this.from, required this.to, required this.dishes});
+
+  final DateTime from;
+  final DateTime to;
+  final List<ReportDish> dishes;
+}
+
+/// The Tripoli calendar day [instant] falls on, as a local date at midnight.
+DateTime tripoliDay(DateTime instant) {
+  final local = toTripoli(instant);
+  return DateTime(local.year, local.month, local.day);
+}
+
+/// [from] to [to] cut at each of [breaks] that falls inside it: periods with no gaps, oldest
+/// first. The same cuts as admin_dish_sales_periods.
+List<({DateTime from, DateTime to})> reportPeriods(DateTime from, DateTime to, Iterable<DateTime> breaks) {
+  DateTime day(DateTime value) => DateTime(value.year, value.month, value.day);
+  final start = day(from);
+  final end = day(to);
+  final starts = {start, for (final cut in breaks.map(day)) if (cut.isAfter(start) && !cut.isAfter(end)) cut}.toList()..sort();
+  return [
+    for (var i = 0; i < starts.length; i++)
+      (from: starts[i], to: i + 1 < starts.length ? DateTime(starts[i + 1].year, starts[i + 1].month, starts[i + 1].day - 1) : end),
+  ];
 }

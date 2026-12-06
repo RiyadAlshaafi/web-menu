@@ -233,7 +233,7 @@ class CafeStore extends ChangeNotifier {
     calls = db.calls;
     _mergeLocalItems();
     _syncStampCache = null;
-    if (db.adminFromOtherCafe) {
+    if (db.adminFromOtherCafe || (!features.deviceRole.allowsOwner && db.client?.auth.currentSession != null)) {
       // A saved session from another cafe must not reopen this device's cafe.
       await _dropForeignAdmin();
     } else if (db.rememberAdmin && admin != null) {
@@ -636,6 +636,7 @@ class CafeStore extends ChangeNotifier {
     required String confirm,
     String setupCode = '',
   }) async {
+    if (!features.deviceRole.allowsOwner) return l10n.authOwnerDeviceSetup;
     if (admin != null) return l10n.errAdminExists;
     if (!db.isLocal && db.boundSlot == null) return l10n.authDeviceNotLinked;
     if (db.isLocal) {
@@ -694,6 +695,7 @@ class CafeStore extends ChangeNotifier {
     String password, {
     bool remember = false,
   }) async {
+    if (!features.deviceRole.allowsOwner) return l10n.authOwnerDeviceSetup;
     // Offline there is one admin and only a PIN: the email is the saved one, whatever was typed.
     if (db.isLocal) return _signInLocalAdmin(db.localAdminEmail ?? '', password, remember: remember);
     if (db.client == null) {
@@ -718,7 +720,7 @@ class CafeStore extends ChangeNotifier {
       return adminError;
     }
     await db.refreshFromDisk();
-    if (db.adminFromOtherCafe) {
+    if (db.adminFromOtherCafe || (!features.deviceRole.allowsOwner && db.client?.auth.currentSession != null)) {
       // Supabase accepted the password, but this admin belongs to another
       // cafe slot. Drop the session so this device's cafe stays locked.
       await _dropForeignAdmin();
@@ -887,6 +889,7 @@ class CafeStore extends ChangeNotifier {
   }
 
   Future<bool> signInCashier() async {
+    if (!features.deviceRole.allowsCashier) return false;
     if (belowMinVersion) {
       loginError = l10n.updateRequiredTitle;
       notifyListeners();

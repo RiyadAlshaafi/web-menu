@@ -146,12 +146,17 @@ class _TawlaAppState extends State<TawlaApp> {
     router = GoRouter(
       initialLocation: widget.initialRoute.startsWith('/') && widget.initialRoute != '/'
           ? widget.initialRoute
-          : (widget.store.hasAdmin ? '/login' : '/admin/setup'),
+          : (widget.store.hasAdmin || widget.store.serverUnreachable ? '/login' : '/admin/setup'),
       refreshListenable: routerRefresh,
       redirect: (_, state) {
         final path = state.uri.path;
         // Guest table links belong to the guest web app (guest-web/); the staff app has no guest pages.
         if (path.startsWith('/t/')) return '/';
+        final role = widget.store.features.deviceRole;
+        if (!role.allowsOwner && path.startsWith('/admin')) return '/login';
+        if (!role.allowsCashier && (path == '/login' || path.startsWith('/pos'))) {
+          return widget.store.hasAdmin || widget.store.serverUnreachable ? '/admin/login' : '/admin/setup';
+        }
         final auth = path == '/login' ||
             path.startsWith('/admin/login') ||
             path.startsWith('/admin/setup') ||

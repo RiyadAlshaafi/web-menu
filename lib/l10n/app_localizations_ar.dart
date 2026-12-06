@@ -313,6 +313,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authCashierSignInTitle => 'دخول الكاشير';
 
   @override
+  String get authOwnerDeviceSetup =>
+      'استخدم جهازًا يتيح دخول المالك لإعداد حساب المالك أو تسجيل الدخول إليه.';
+
+  @override
   String get authCashierSignInSubtitle =>
       'اختر ملف الكاشير وأدخل رمز PIN المكوّن من 4 أرقام';
 
@@ -3150,7 +3154,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get costsMaterialsHelp =>
-      'أضف ما تشتريه وما دفعته، ويُحسب سعر الوحدة تلقائياً.';
+      'أضف ما تشتريه، ثم كل عملية شراء بتاريخها وما دفعته. كل بيع يُحسب بسعر وقته.';
 
   @override
   String get costsAddMaterial => 'إضافة مادة';
@@ -3163,9 +3167,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get costsPriceUnit => 'السعر لكل';
-
-  @override
-  String get costsLastPurchase => 'آخر شراء (اختياري)';
 
   @override
   String get costsPackCount => 'عدد العبوات';
@@ -3208,7 +3209,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get costsInvalidNumber => 'أدخل رقماً أكبر من صفر.';
+  String get costsInvalidNumber =>
+      'أدخل رقماً صالحاً من غير فواصل آلاف. استخدم النقطة أو الفاصلة العشرية العربية لثلاث خانات عشرية.';
 
   @override
   String get costsPurchaseIncomplete =>
@@ -3323,9 +3325,346 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get costsPriceBasis =>
-      'الأسعار من آخر شراء لكل مادة. لا تشمل المصروفات الأخرى مثل الأجور والإيجار.';
+      'الأسعار من آخر شراء لكل مادة. الأجور والإيجار والتكاليف الأخرى في تقرير الربح.';
 
   @override
   String get costsUnitInUse =>
-      'هذه المادة مستخدمة في وصفة، فلا يمكن تحويلها بين الوزن والحجم والقطع.';
+      'لهذه المادة مشتريات أو هي في وصفة، فلا يمكن تحويلها بين الوزن والحجم والقطع.';
+
+  @override
+  String get costsTabMonthly => 'التكاليف الشهرية';
+
+  @override
+  String get costsTabReport => 'تقرير الربح';
+
+  @override
+  String get costsEstimatedNote => 'بعض الأسعار من شراء بتاريخ بعد هذا اليوم.';
+
+  @override
+  String costsLastBought(String date) {
+    return 'آخر شراء $date';
+  }
+
+  @override
+  String costsPurchaseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عملية شراء',
+      few: '$count عمليات شراء',
+      two: 'عمليتا شراء',
+      one: 'عملية شراء واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get costsAddPurchase => 'إضافة شراء';
+
+  @override
+  String costsAddPurchaseOf(String name) {
+    return 'إضافة شراء: $name';
+  }
+
+  @override
+  String get costsEditPurchase => 'تعديل الشراء';
+
+  @override
+  String costsPurchasesOf(String name) {
+    return 'المشتريات: $name';
+  }
+
+  @override
+  String get costsNoPurchases =>
+      'لا مشتريات بعد. أضف شراءً ليكون لهذه المادة سعر.';
+
+  @override
+  String get costsPurchaseDate => 'تاريخ الشراء';
+
+  @override
+  String get costsFirstPurchase => 'أول شراء (اختياري)';
+
+  @override
+  String get costsDeletePurchaseTitle => 'حذف الشراء';
+
+  @override
+  String get costsDeletePurchaseConfirm =>
+      'حذف هذا الشراء؟ المبيعات بعده ستستخدم الشراء الذي قبله.';
+
+  @override
+  String get costsFixedHelp =>
+      'الإيجار والكهرباء والأجور واشتراك طاولة وأي شيء تدفعه كل شهر من خارج الخزينة. لا تضف ما تدفعه من الخزينة: تلك المصروفات محسوبة في الأسفل.';
+
+  @override
+  String get costsAddFixed => 'إضافة تكلفة شهرية';
+
+  @override
+  String get costsEditFixed => 'تعديل التكلفة الشهرية';
+
+  @override
+  String get costsNoFixed => 'لا تكاليف شهرية بعد.';
+
+  @override
+  String get costsDeleteFixedTitle => 'حذف التكلفة الشهرية';
+
+  @override
+  String costsDeleteFixedConfirm(String name) {
+    return 'حذف $name؟ ستُزال من كل أشهر تقرير الربح.';
+  }
+
+  @override
+  String get costsFixedKind => 'النوع';
+
+  @override
+  String get costsFixedName => 'الاسم';
+
+  @override
+  String get costsMonthlyAmount => 'المبلغ كل شهر';
+
+  @override
+  String get costsFromMonth => 'من';
+
+  @override
+  String get costsUntilMonth => 'حتى';
+
+  @override
+  String get costsStillPaid => 'ما زالت تُدفع كل شهر';
+
+  @override
+  String costsFixedSince(String month) {
+    return 'منذ $month';
+  }
+
+  @override
+  String costsFixedBetween(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String costsPerMonth(String amount) {
+    return '$amount شهرياً';
+  }
+
+  @override
+  String get costsChangeAmount => 'تغيير المبلغ';
+
+  @override
+  String costsChangeAmountOf(String name) {
+    return 'تغيير المبلغ: $name';
+  }
+
+  @override
+  String costsNowPaying(String amount) {
+    return 'الآن: $amount شهرياً';
+  }
+
+  @override
+  String get costsNewMonthlyAmount => 'المبلغ الجديد كل شهر';
+
+  @override
+  String get costsChangeAmountNote => 'الأشهر السابقة تبقى بالمبلغ القديم.';
+
+  @override
+  String get costsInvalidAmount =>
+      'أدخل مبلغاً صفراً أو أكثر من غير فواصل آلاف. استخدم النقطة أو الفاصلة العشرية العربية لثلاث خانات عشرية.';
+
+  @override
+  String get costsEndsBeforeStart => 'لا يمكن أن يكون الشهر الأخير قبل الأول.';
+
+  @override
+  String get costsKindRent => 'إيجار';
+
+  @override
+  String get costsKindElectricity => 'كهرباء';
+
+  @override
+  String get costsKindWages => 'أجور';
+
+  @override
+  String get costsKindTawla => 'اشتراك طاولة';
+
+  @override
+  String get costsKindOther => 'أخرى';
+
+  @override
+  String get costsTillExpensesTitle => 'مصروفات الخزينة في تقرير الربح';
+
+  @override
+  String get costsTillExpensesHelp =>
+      'أشّر فقط على مصاريف التشغيل. لو شريت مواد من الدرج، سجّلها تحت فئة مستقلة مثل «مشتريات المواد» وأزل تأشيرها هنا. المبلغ ينقص من الدرج، لكن الربح يخصم تكلفة المواد المستخدمة فقط. خلّي سحوبات المالك بدون تأشير.';
+
+  @override
+  String get costsSetupStockPurchases => 'جهّز فئة مشتريات المواد';
+
+  @override
+  String get costsNoExpenseTypes => 'لا أنواع مصروفات بعد.';
+
+  @override
+  String get costsReportHelp =>
+      'المبيعات ناقص تكلفة المواد بسعر وقتها، ومصروفات الخزينة والتكاليف الشهرية. حتى 12 شهراً.';
+
+  @override
+  String get costsReportFrom => 'من';
+
+  @override
+  String get costsReportTo => 'إلى';
+
+  @override
+  String get costsReportRefresh => 'تحديث';
+
+  @override
+  String get costsReportFailed =>
+      'تعذّر تحميل المبيعات لهذا التقرير. تحقق من الاتصال وحاول مجدداً.';
+
+  @override
+  String get costsReportByMonth => 'حسب الشهر';
+
+  @override
+  String get costsReportByItem => 'حسب الصنف';
+
+  @override
+  String get costsReportNoSales => 'لم يُبع أي صنف في هذه الأشهر.';
+
+  @override
+  String get costsReportSales => 'المبيعات';
+
+  @override
+  String get costsReportMaterials => 'المواد';
+
+  @override
+  String get costsReportTillCosts => 'مصروفات الخزينة';
+
+  @override
+  String get costsReportFixedCosts => 'التكاليف الشهرية';
+
+  @override
+  String get costsReportLeft => 'المتبقي';
+
+  @override
+  String get costsReportProfitEstimate => 'الربح التقديري';
+
+  @override
+  String get costsReportTotal => 'الإجمالي';
+
+  @override
+  String get costsReportMonth => 'الشهر';
+
+  @override
+  String get costsReportItemsSold => 'الأصناف المباعة';
+
+  @override
+  String get costsReportBreakEven => 'أصناف لتغطية التكاليف';
+
+  @override
+  String get costsReportItem => 'الصنف';
+
+  @override
+  String get costsReportSold => 'المباع';
+
+  @override
+  String get costsReportPriceEach => 'سعر الواحد';
+
+  @override
+  String get costsReportMaterialEach => 'مواد الواحد';
+
+  @override
+  String get costsReportShareEach => 'حصة التكاليف للواحد';
+
+  @override
+  String get costsReportFullCostEach => 'التكلفة الكاملة للواحد';
+
+  @override
+  String get costsReportLeftEach => 'المتبقي من الواحد';
+
+  @override
+  String get costsReportLeftTotal => 'المتبقي الكلي';
+
+  @override
+  String get costsReportIncompleteRecipe => 'الوصفة ينقصها سعر أو كمية.';
+
+  @override
+  String costsReportCoverage(String percent) {
+    return 'الوصفات المكتملة الأسعار تغطي $percent من مبيعات الأصناف؛ الباقي يُحسب بالمواد التي لها سعر فقط.';
+  }
+
+  @override
+  String costsReportNoRecipe(String names) {
+    return 'بلا وصفة: $names.';
+  }
+
+  @override
+  String costsReportIncomplete(String names) {
+    return 'وصفة ينقصها سعر أو كمية: $names.';
+  }
+
+  @override
+  String costsReportEstimated(String names) {
+    return 'اشتُريت بعد بعض المبيعات، فيُستخدم أول شراء لما قبله: $names.';
+  }
+
+  @override
+  String costsReportUnshared(String amount) {
+    return '$amount من التكاليف في أشهر بلا مبيعات: داخلة في الإجماليات، وليست في حصة أي صنف.';
+  }
+
+  @override
+  String get costsReportPartMonth =>
+      'هذا الشهر لم ينتهِ: تكاليفه الشهرية محسوبة كاملة.';
+
+  @override
+  String get costsReportBasis =>
+      'تُستخدم وصفات اليوم والكميات المعتادة لكل بيع. حصة الصنف من التكاليف = مصروفات الخزينة والتكاليف الشهرية لذلك الشهر موزعة حسب نصيب الصنف من مبيعات ذلك الشهر بالمال. الهدر غير محسوب.';
+
+  @override
+  String get costsWagesTitle => 'الأجور في تقرير الربح';
+
+  @override
+  String get costsWagesHelp =>
+      'اختر من أين يأخذ تقرير الربح الأجور حتى تُحسب مرة واحدة. ينطبق الاختيار على كل أشهر الفترة التي تختارها في التقرير. لا يتغير نقد الدرج ولا الإيصالات ولا سجل الأجور.';
+
+  @override
+  String get costsWagesCategory => 'نوع مصروف الأجور في الكاشير';
+
+  @override
+  String get costsWagesCategoryGone =>
+      'تم حذف نوع المصروف هذا. اختر النوع الذي يسجّل به الكاشير الأجور.';
+
+  @override
+  String get costsWagesAutomatic => 'تلقائي';
+
+  @override
+  String get costsWagesAutomaticHelp =>
+      'يستخدم الأجور المسجّلة في الكاشير تحت نوع المصروف هذا. لا تُحسب بنود الأجور في التكاليف الشهرية في الربح.';
+
+  @override
+  String get costsWagesManual => 'يدوي';
+
+  @override
+  String get costsWagesManualHelp =>
+      'يستخدم بنود الأجور التي تُدخلها في التكاليف الشهرية. لا يُحسب نوع مصروف الكاشير هذا في الربح.';
+
+  @override
+  String get costsWagesPickCategory =>
+      'اختر نوع مصروف الأجور في الكاشير، ثم تلقائي أو يدوي. حتى ذلك الحين يعمل التقرير كما كان.';
+
+  @override
+  String get costsWagesNotChosen =>
+      'لم يتم الاختيار بعد: يعمل التقرير كما كان.';
+
+  @override
+  String get costsWagesRange => 'ينطبق على كل أشهر فترة تقرير الربح.';
+
+  @override
+  String costsWagesSetByChoice(String source) {
+    return 'يحدّده خيار الأجور: $source';
+  }
+
+  @override
+  String costsReportWages(String source) {
+    return 'الأجور: $source. ينطبق ذلك على كل أشهر هذه الفترة.';
+  }
+
+  @override
+  String get costsReportWagesNotChosen =>
+      'الأجور: لم يتم الاختيار بعد، لذا تُحسب مصروفات الأجور وبنود الأجور الشهرية معًا كما كان. اختر تلقائي أو يدوي في التكاليف الشهرية.';
 }

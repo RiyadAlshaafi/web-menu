@@ -10,7 +10,7 @@ extension AppDatabaseLocal on AppDatabase {
 
   /// The summary report from every sale and expense in the SQLite file (not only the ones
   /// loaded for the screens), with removed staff too, so their expenses keep their names.
-  SalesReport _localSalesReport(DateTime from, DateTime to) => SalesReport.fromRows(
+  SalesReport _localSalesReport(DateTime from, DateTime to, {bool withDishes = true}) => SalesReport.fromRows(
         from: from,
         to: to,
         payments: [for (final row in _store.readRecords('payments')) _paymentFromLocal(row)],
@@ -18,7 +18,14 @@ extension AppDatabaseLocal on AppDatabase {
         paymentTypes: _paymentTypes,
         expenseCategories: _expenseCategories,
         staff: [for (final row in _docRows('cashiers')) Cashier.fromJson(row)],
-        orders: [for (final row in _store.readRecords('orders')) CafeOrder.fromJson(row)],
+        orders: withDishes ? [for (final row in _store.readRecords('orders')) CafeOrder.fromJson(row)] : null,
+      );
+
+  /// Dishes sold in each period, from every sale saved on this PC (admin_dish_sales_periods offline).
+  List<DishSalesPeriod> _localDishSalesByPeriod(List<({DateTime from, DateTime to})> periods) => SalesReport.dishesSoldByPeriod(
+        [for (final row in _store.readRecords('orders')) CafeOrder.fromJson(row)],
+        [for (final row in _store.readRecords('payments')) _paymentFromLocal(row)],
+        periods,
       );
 
   // ------------------------------------------------------------------ load

@@ -4,32 +4,59 @@ import 'package:provider/provider.dart';
 
 import '../core/cost_calc.dart';
 import '../core/money.dart';
+import '../core/sales_report.dart' show tripoliDay;
 import '../data/cost_repository.dart';
+import '../data/error_codes.dart';
+import '../data/profit_sales_source.dart';
 import '../l10n/l10n_ext.dart';
 import '../models/models.dart';
 import '../state/cafe_store.dart';
 import '../theme/cafe_theme.dart';
-import '../widgets/cafe_dialogs.dart';
 import '../widgets/tawla_ui.dart';
 import 'admin_costs_dialogs.dart';
+import 'admin_costs_fixed_tab.dart';
+import 'admin_costs_materials_tab.dart';
+import 'admin_costs_report_tab.dart';
 
-/// Admin → Materials & Costs: the owner's materials with their purchase price, and the
-/// Cost Calculator that prices one dish's recipe. Owner-only; the server refuses these rows
-/// to cashier and waiter sessions.
+/// Admin → Materials & Costs: the owner's materials and dated purchases, the Cost Calculator
+/// that prices one dish's recipe, monthly costs paid outside the till, and the Profit report.
+/// Owner-only; the server refuses these rows to cashier and waiter sessions.
 class AdminCostsScreen extends StatefulWidget {
-  const AdminCostsScreen({super.key, this.repository});
+  const AdminCostsScreen({super.key, this.repository, this.sales, this.today});
 
-  /// Where materials and recipes are read and saved; the café's server when null. Tests pass a fake.
+  /// Where cost rows are read and saved; the café's server (or this PC offline) when null.
+  /// Tests pass a fake.
   final CostRepository? repository;
+
+  /// Where the Profit report reads sales; the café's database when null. Tests pass a fake.
+  final ProfitSalesSource? sales;
+
+  /// Today's Tripoli date; the real one when null. Tests pass a fixed day.
+  final DateTime? today;
 
   @override
   State<AdminCostsScreen> createState() => _AdminCostsScreenState();
 }
 
+/// One load of the owner's cost rows, and how the tabs save: [run] writes, reloads on success
+/// and shows any error. True when it worked.
+class CostsView {
+  const CostsView({required this.data, required this.prices, required this.today, required this.run, required this.sales});
+
+  final CostData data;
+  final CostPriceBook prices;
+  final DateTime today;
+  final ProfitSalesSource sales;
+  final Future<bool> Function(Future<String?> Function(CostRepository repo) write) run;
+
+  List<CostMaterial> get materials => data.materials;
+  List<CostRecipeLine> get lines => data.lines;
+}
+
 class _AdminCostsScreenState extends State<AdminCostsScreen> {
   late final CostRepository repo = widget.repository ?? CostRepository(context.read<CafeStore>().db);
-  List<CostMaterial> materials = const [];
-  List<CostRecipeLine> lines = const [];
+  late final ProfitSalesSource sales = widget.sales ?? ProfitSalesSource(context.read<CafeStore>().db);
+  CostData? data;
   bool loading = true;
   String? loadError;
 
@@ -45,18 +72,15 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
     setState(() {
       loading = false;
       loadError = result.error;
-      if (result.error == null) {
-        materials = result.materials;
-        lines = result.lines;
-      }
+      if (result.error == null) data = result;
     });
   }
 
   /// Runs a write, reloads on success, and shows the outcome. True when it worked.
-  Future<bool> _run(Future<String?> Function() write) async {
+  Future<bool> _run(Future<String?> Function(CostRepository repo) write) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
-    final error = await write();
+    final error = await write(repo);
     if (!mounted) return false;
     if (error != null) {
       final text = switch (error) {
@@ -76,12 +100,13 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
     final l10n = context.l10n;
     if (loading) return const Center(child: CircularProgressIndicator());
     final error = loadError;
-    if (error != null) {
+    final loaded = data;
+    if (error != null || loaded == null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.errorText(error), textAlign: TextAlign.center),
+            Text(l10n.errorText(error ?? ErrorCodes.failed), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () {
@@ -94,8 +119,15 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
         ),
       );
     }
+    final view = CostsView(
+      data: loaded,
+      prices: CostPriceBook(loaded.purchases),
+      today: widget.today ?? tripoliDay(DateTime.now()),
+      run: _run,
+      sales: sales,
+    );
     return DefaultTabController(
-      length: 2,
+      length: 4,
       initialIndex: 1,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -105,23 +137,21 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              tabs: [Tab(text: l10n.costsTabMaterials), Tab(text: l10n.costsTabCalculator)],
+              tabs: [
+                Tab(text: l10n.costsTabMaterials),
+                Tab(text: l10n.costsTabCalculator),
+                Tab(text: l10n.costsTabMonthly),
+                Tab(text: l10n.costsTabReport),
+              ],
             ),
             const SizedBox(height: 16),
             Expanded(
               child: TabBarView(
                 children: [
-                  _MaterialsTab(
-                    materials: materials,
-                    onSave: (material) => _run(() => repo.saveMaterial(material)),
-                    onDelete: (material) => _run(() => repo.deleteMaterial(material.id)),
-                  ),
-                  _CalculatorTab(
-                    materials: materials,
-                    lines: lines,
-                    onSaveLine: (line) => _run(() => repo.saveLine(line)),
-                    onDeleteLine: (line) => _run(() => repo.deleteLine(line.id)),
-                  ),
+                  CostsMaterialsTab(view: view),
+                  _CalculatorTab(view: view),
+                  CostsFixedTab(view: view),
+                  CostsReportTab(view: view),
                 ],
               ),
             ),
@@ -133,6 +163,9 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
 }
 
 final _qtyFormat = NumberFormat('#,##0.###', 'en');
+
+/// A plain number: "2", "0.25".
+String formatCostNumber(double value) => _qtyFormat.format(value);
 
 /// A quantity with its unit: "18 g", "0.25 L".
 String formatCostQty(BuildContext context, double value, CostUnit unit) =>
@@ -149,138 +182,22 @@ String costUnitLabel(BuildContext context, CostUnit unit) {
   };
 }
 
+/// "Mar 5, 2026" in the app's language.
+String formatCostDate(BuildContext context, DateTime day) => DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(day);
+
+/// "March 2026" in the app's language.
+String formatCostMonth(BuildContext context, DateTime month) => MaterialLocalizations.of(context).formatMonthYear(month);
+
 /// "1.880 LYD" or "1.880 – 2.000 LYD" when the range is wide.
-String _range(CafeMoney money, double low, double high) {
+String costRange(CafeMoney money, double low, double high) {
   if ((high - low).abs() < 0.0005) return money.format(low);
   return '${money.amount(low)} – ${money.format(high)}';
 }
 
-class _MaterialsTab extends StatelessWidget {
-  const _MaterialsTab({required this.materials, required this.onSave, required this.onDelete});
-
-  final List<CostMaterial> materials;
-  final Future<bool> Function(CostMaterial material) onSave;
-  final Future<bool> Function(CostMaterial material) onDelete;
-
-  Future<void> _edit(BuildContext context, [CostMaterial? material]) async {
-    final saved = await showCostMaterialDialog(context, material: material, onSave: onSave);
-    if (saved && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.costsSaved)));
-    }
-  }
-
-  Future<void> _delete(BuildContext context, CostMaterial material) async {
-    final l10n = context.l10n;
-    final ok = await showCafeConfirmDialog(
-      context,
-      title: l10n.costsDeleteMaterialTitle,
-      message: l10n.costsDeleteMaterialConfirm(material.name),
-    );
-    if (ok) await onDelete(material);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final money = context.watch<CafeStore>().currency;
-    return ListView(
-      children: [
-        Text(l10n.costsMaterialsHelp, style: const TextStyle(color: TawlaTokens.muted, fontSize: 14)),
-        const SizedBox(height: 14),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton.icon(
-            onPressed: () => _edit(context),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.costsAddMaterial),
-          ),
-        ),
-        const SizedBox(height: 16),
-        TawlaPanel(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
-          child: materials.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(l10n.costsNoMaterials, style: const TextStyle(color: TawlaTokens.muted)),
-                )
-              : Column(
-                  children: [
-                    for (final material in materials)
-                      _MaterialRow(
-                        key: ValueKey(material.id),
-                        material: material,
-                        money: money,
-                        onEdit: () => _edit(context, material),
-                        onDelete: () => _delete(context, material),
-                      ),
-                  ],
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MaterialRow extends StatelessWidget {
-  const _MaterialRow({super.key, required this.material, required this.money, required this.onEdit, required this.onDelete});
-
-  final CostMaterial material;
-  final CafeMoney money;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final price = material.unitPrice;
-    final purchase = material.purchase;
-    return InkWell(
-      onTap: onEdit,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: TawlaTokens.rowLine))),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(material.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: CafeColors.ink)),
-                  if (purchase != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_qtyFormat.format(purchase.packCount)} × ${formatCostQty(context, purchase.packSize, purchase.packUnit)}'
-                      ' = ${money.format(purchase.totalPaid)}',
-                      style: const TextStyle(color: TawlaTokens.muted, fontSize: 13),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            if (price == null)
-              StatusBadge(l10n.costsNoPrice, tone: BadgeTone.amber)
-            else
-              Text(
-                l10n.costsPerUnit(money.format(price), costUnitLabel(context, material.priceUnit)),
-                style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink),
-              ),
-            IconButton(tooltip: l10n.commonEdit, onPressed: onEdit, icon: const Icon(Icons.edit_outlined)),
-            IconButton(tooltip: l10n.commonDelete, onPressed: onDelete, icon: const Icon(Icons.delete_outline)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _CalculatorTab extends StatefulWidget {
-  const _CalculatorTab({required this.materials, required this.lines, required this.onSaveLine, required this.onDeleteLine});
+  const _CalculatorTab({required this.view});
 
-  final List<CostMaterial> materials;
-  final List<CostRecipeLine> lines;
-  final Future<bool> Function(CostRecipeLine line) onSaveLine;
-  final Future<bool> Function(CostRecipeLine line) onDeleteLine;
+  final CostsView view;
 
   @override
   State<_CalculatorTab> createState() => _CalculatorTabState();
@@ -296,15 +213,22 @@ class _CalculatorTabState extends State<_CalculatorTab> {
   Future<void> _editLine(MenuItem dish, List<CostRecipeLine> recipe, [CostRecipeLine? line]) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    final materials = widget.view.materials;
     final used = recipe.map((item) => item.materialId).toSet();
-    final choices = line != null ? widget.materials : widget.materials.where((m) => !used.contains(m.id)).toList();
-    if (widget.materials.isEmpty || choices.isEmpty) {
+    final choices = line != null ? materials : materials.where((m) => !used.contains(m.id)).toList();
+    if (materials.isEmpty || choices.isEmpty) {
       messenger.showSnackBar(SnackBar(
-        content: Text(widget.materials.isEmpty ? l10n.costsNeedMaterialsFirst : l10n.costsAllMaterialsUsed),
+        content: Text(materials.isEmpty ? l10n.costsNeedMaterialsFirst : l10n.costsAllMaterialsUsed),
       ));
       return;
     }
-    await showCostLineDialog(context, dishId: dish.id, materials: choices, line: line, onSave: widget.onSaveLine);
+    await showCostLineDialog(
+      context,
+      dishId: dish.id,
+      materials: choices,
+      line: line,
+      onSave: (line) => widget.view.run((repo) => repo.saveLine(line)),
+    );
   }
 
   @override
@@ -314,9 +238,10 @@ class _CalculatorTabState extends State<_CalculatorTab> {
     final dishes = _dishes(store);
     if (dishes.isEmpty) return Center(child: Text(l10n.costsNoDishes));
     final dish = dishes.firstWhere((item) => item.id == dishId, orElse: () => dishes.first);
-    final recipe = widget.lines.where((line) => line.menuItemId == dish.id).toList();
-    final byId = {for (final material in widget.materials) material.id: material};
-    final result = calculateItemCost(sellingPrice: dish.price, recipe: recipe, materials: byId);
+    final view = widget.view;
+    final recipe = view.lines.where((line) => line.menuItemId == dish.id).toList();
+    final byId = {for (final material in view.materials) material.id: material};
+    final result = calculateItemCost(sellingPrice: dish.price, recipe: recipe, materials: byId, prices: view.prices, day: view.today);
     final picker = SelectBox<String>(
       value: dish.id,
       minWidth: 260,
@@ -330,7 +255,7 @@ class _CalculatorTabState extends State<_CalculatorTab> {
       money: store.currency,
       onAdd: () => _editLine(dish, recipe),
       onEdit: (line) => _editLine(dish, recipe, line),
-      onRemove: widget.onDeleteLine,
+      onRemove: (line) => view.run((repo) => repo.deleteLine(line.id)),
     );
     final summary = _SummaryPanel(result: result, money: store.currency);
     return ListView(
@@ -402,7 +327,7 @@ class _RecipePanel extends StatelessWidget {
         '(${_qtyFormat.format(line.low ?? amount ?? 0)} – ${formatCostQty(context, line.high ?? amount ?? 0, line.unit)})',
     ].join(' ');
     final cost = item.complete
-        ? Text(_range(money, item.low ?? 0, item.high ?? 0), style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink))
+        ? Text(costRange(money, item.low ?? 0, item.high ?? 0), style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink))
         : StatusBadge(l10n.costsIncomplete, tone: BadgeTone.amber);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -447,7 +372,7 @@ class _SummaryPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final left = _range(money, result.leftLow, result.leftHigh);
+    final left = costRange(money, result.leftLow, result.leftHigh);
     final losing = result.leftLow < 0;
     Widget row(String label, String value, {Color color = CafeColors.ink}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -469,7 +394,7 @@ class _SummaryPanel extends StatelessWidget {
                 : StatusBadge(l10n.costsIncomplete, tone: BadgeTone.amber),
           ),
           const SizedBox(height: 10),
-          row(l10n.costsMaterialCost, _range(money, result.low, result.high)),
+          row(l10n.costsMaterialCost, costRange(money, result.low, result.high)),
           row(l10n.costsSellingPrice, money.format(result.sellingPrice)),
           const Divider(color: TawlaTokens.hairline),
           row(l10n.costsAmountLeft, left, color: losing ? CafeColors.alert : CafeColors.ink),
@@ -488,6 +413,10 @@ class _SummaryPanel extends StatelessWidget {
                   ],
                 ),
               ),
+          ],
+          if (result.estimated) ...[
+            const SizedBox(height: 12),
+            Text(l10n.costsEstimatedNote, style: const TextStyle(color: TawlaTokens.muted, fontSize: 12)),
           ],
           const SizedBox(height: 12),
           Text(l10n.costsPriceBasis, style: const TextStyle(color: TawlaTokens.muted, fontSize: 12)),

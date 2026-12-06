@@ -17,6 +17,13 @@ enum InstallMode {
   static InstallMode fromKey(String? key) => key == offline.key ? offline : online;
 }
 
+enum DeviceRole {
+  owner, cashier, both;
+
+  bool get allowsOwner => this != cashier;
+  bool get allowsCashier => this != owner;
+}
+
 /// Optional parts of the app, ticked per install in the Windows setup.
 ///
 /// Core screens (login, menu, quick takeout, payment, receipts, cashier log,
@@ -104,7 +111,7 @@ enum AppFeature {
 
 /// The features one install may show. Immutable.
 class FeatureSet {
-  const FeatureSet._(this.mode, this._enabled, [this.slot, this.server]);
+  const FeatureSet._(this.mode, this._enabled, [this.slot, this.server, this.deviceRole = DeviceRole.both]);
 
   /// Highest cafe slot number (slots are 1-8).
   static const maxSlot = 8;
@@ -118,11 +125,12 @@ class FeatureSet {
     InstallMode mode = InstallMode.online,
     int? slot,
     InstallServer? server,
+    DeviceRole deviceRole = DeviceRole.both,
   }) {
     final enabled = keys.map(AppFeature.fromKey).whereType<AppFeature>().toSet();
     final online = mode == InstallMode.online;
     final validSlot = online && slot != null && slot >= 1 && slot <= maxSlot ? slot : null;
-    return FeatureSet._(mode, Set.unmodifiable(enabled), validSlot, online ? server : null);
+    return FeatureSet._(mode, Set.unmodifiable(enabled), validSlot, online ? server : null, online ? deviceRole : DeviceRole.both);
   }
 
   /// Reads the installer's `features.json`
@@ -146,6 +154,11 @@ class FeatureSet {
           for (final feature in AppFeature.values)
             if (feature.addedLater && (listed is! List || !listed.contains(feature.key))) feature.key,
         ],
+        deviceRole: switch (decoded['device_role']) {
+          'owner' => DeviceRole.owner,
+          'cashier' => DeviceRole.cashier,
+          _ => DeviceRole.both,
+        },
         mode: mode,
         slot: slot is int ? slot : null,
         server: InstallServer.fromJson(decoded),
@@ -156,6 +169,7 @@ class FeatureSet {
   }
 
   final InstallMode mode;
+  final DeviceRole deviceRole;
   final Set<AppFeature> _enabled;
 
   /// The cafe slot picked in an online setup; the till links to it at every start. Null when none.
@@ -179,6 +193,7 @@ class FeatureSet {
         Set.unmodifiable(_enabled.intersection(other._enabled)),
         slot ?? other.slot,
         server ?? other.server,
+        deviceRole,
       );
 }
 

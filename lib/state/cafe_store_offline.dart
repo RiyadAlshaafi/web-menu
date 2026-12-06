@@ -515,7 +515,7 @@ extension CafeStoreOffline on CafeStore {
   /// The offline shift is saved for upload first, with no cashier yet; whoever is chosen after the
   /// connection returns gets the shift and everything sold on it.
   Future<void> startOfflineSession() async {
-    if (!canStartOffline || belowMinVersion || db.cafeMoveBlocked) return;
+    if (!features.deviceRole.allowsCashier || !canStartOffline || belowMinVersion || db.cafeMoveBlocked) return;
     db.offlineMode = true;
     stopLiveSync();
     _hydrateOperational();

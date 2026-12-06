@@ -17,6 +17,28 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
+  '2.9.15': {
+    'en': ReleaseNotes(
+      added: [
+        'Materials & Costs for the owner: add materials and purchases, set each dish recipe and see what it costs to make',
+        "Profit report: each month's sales, material costs, rent, wages and other costs, and what each dish really leaves you",
+        "Choose whether wages come from the cashier's records or from your monthly costs",
+        'Materials & Costs also works offline on the till PC',
+      ],
+      fixed: [
+        'Developer screen errors, and the developer password check when offline',
+      ],
+    ),
+    'ar': ReleaseNotes(
+      added: [
+        'الخامات والتكاليف للمالك: أضف الخامات والمشتريات، وحدد وصفة كل صنف واعرف تكلفة تحضيره',
+        'تقرير الأرباح: مبيعات كل شهر وتكلفة الخامات والإيجار والرواتب والتكاليف الأخرى، وكم يربح كل صنف فعلاً',
+        'اختر هل تُحسب الرواتب من سجلات الكاشير أم من تكاليفك الشهرية',
+        'الخامات والتكاليف تعمل أيضاً بدون إنترنت على كمبيوتر الكاشير',
+      ],
+      fixed: ['أخطاء شاشة المطور، والتحقق من كلمة مرور المطور بدون إنترنت'],
+    ),
+  },
   '2.9.14': {
     'en': ReleaseNotes(
       added: [
@@ -61,18 +83,14 @@ const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
   },
   '2.8.6': {
     'en': ReleaseNotes(
-      added: [
-        'Running the setup again lets you reset the offline admin PIN',
-      ],
+      added: ['Running the setup again lets you reset the offline admin PIN'],
       fixed: [
         'A wrong offline PIN now says "Wrong PIN"',
         'The settings card is now called "Ordering online"',
       ],
     ),
     'ar': ReleaseNotes(
-      added: [
-        'إعادة تشغيل الإعداد تتيح إعادة تعيين رمز المدير دون إنترنت',
-      ],
+      added: ['إعادة تشغيل الإعداد تتيح إعادة تعيين رمز المدير دون إنترنت'],
       fixed: [
         'الرمز الخاطئ دون إنترنت يظهر الآن "الرمز غير صحيح"',
         'أصبح اسم بطاقة الإعدادات "الطلب عبر الإنترنت"',
@@ -86,9 +104,7 @@ const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
         'Offline, waiters use the phone app with no sign-in',
         'Settings shows only the features this cafe uses',
       ],
-      fixed: [
-        'The guest menu address no longer shows in cafe info',
-      ],
+      fixed: ['The guest menu address no longer shows in cafe info'],
     ),
     'ar': ReleaseNotes(
       added: [
@@ -96,9 +112,7 @@ const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
         'دون إنترنت، يستخدم النُدُل تطبيق الهاتف دون تسجيل دخول',
         'تعرض الإعدادات الميزات التي يستخدمها المقهى فقط',
       ],
-      fixed: [
-        'لم يعد عنوان قائمة الزبائن يظهر في معلومات المقهى',
-      ],
+      fixed: ['لم يعد عنوان قائمة الزبائن يظهر في معلومات المقهى'],
     ),
   },
 };
@@ -117,7 +131,11 @@ enum WhatsNewAudience { till, admin }
 /// Shows this version's notes once for [audience]. Nothing shows on a fresh install
 /// ([updated] false: there is no earlier version to compare with), for a version without notes,
 /// or where the version can't be read.
-Future<void> showWhatsNewOnce(BuildContext context, WhatsNewAudience audience, {required bool updated}) async {
+Future<void> showWhatsNewOnce(
+  BuildContext context,
+  WhatsNewAudience audience, {
+  required bool updated,
+}) async {
   final String version;
   final SharedPreferences prefs;
   try {
@@ -132,9 +150,15 @@ Future<void> showWhatsNewOnce(BuildContext context, WhatsNewAudience audience, {
   if (prefs.getString(key) == version) return;
   await prefs.setString(key, version);
   if (!updated || !context.mounted) return;
-  final notes = releaseNotesFor(version, Localizations.localeOf(context).languageCode);
+  final notes = releaseNotesFor(
+    version,
+    Localizations.localeOf(context).languageCode,
+  );
   if (notes == null) return;
-  await showDialog<void>(context: context, builder: (_) => WhatsNewDialog(version: version, notes: notes));
+  await showDialog<void>(
+    context: context,
+    builder: (_) => WhatsNewDialog(version: version, notes: notes),
+  );
 }
 
 /// The popup: what the update added, what it fixed, and one button to close it.
@@ -147,26 +171,51 @@ class WhatsNewDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    Widget section(String title, Color color, IconData icon, List<String> lines) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 18),
-            Text(title.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-            const SizedBox(height: 8),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 16, color: color)),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(line, style: const TextStyle(fontSize: 14, height: 1.4, color: CafeColors.ink))),
-                  ],
+    Widget section(
+      String title,
+      Color color,
+      IconData icon,
+      List<String> lines,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 18),
+        Text(
+          title.toUpperCase(),
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(icon, size: 16, color: color),
                 ),
-              ),
-          ],
-        );
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    line,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: CafeColors.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
@@ -182,24 +231,60 @@ class WhatsNewDialog extends StatelessWidget {
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: BoxDecoration(color: CafeColors.peach, borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.auto_awesome_outlined, color: CafeColors.terracottaDark, size: 22),
+                    decoration: BoxDecoration(
+                      color: CafeColors.peach,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_outlined,
+                      color: CafeColors.terracottaDark,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(l10n.whatsNewTitle(version), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: CafeColors.ink)),
+                    child: Text(
+                      l10n.whatsNewTitle(version),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: CafeColors.ink,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              if (notes.added.isNotEmpty) section(l10n.whatsNewAdded, CafeColors.success, Icons.add, notes.added),
-              if (notes.fixed.isNotEmpty) section(l10n.whatsNewFixed, CafeColors.terracottaDark, Icons.check, notes.fixed),
+              if (notes.added.isNotEmpty)
+                section(
+                  l10n.whatsNewAdded,
+                  CafeColors.success,
+                  Icons.add,
+                  notes.added,
+                ),
+              if (notes.fixed.isNotEmpty)
+                section(
+                  l10n.whatsNewFixed,
+                  CafeColors.terracottaDark,
+                  Icons.check,
+                  notes.fixed,
+                ),
               const SizedBox(height: 18),
               SizedBox(
                 height: 48,
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                  child: Text(l10n.whatsNewGotIt, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.whatsNewGotIt,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -212,7 +297,12 @@ class WhatsNewDialog extends StatelessWidget {
 
 /// Puts [child] on screen and, once it is up, shows the update notes for [audience] if due.
 class WhatsNewGate extends StatefulWidget {
-  const WhatsNewGate({super.key, required this.audience, required this.updated, required this.child});
+  const WhatsNewGate({
+    super.key,
+    required this.audience,
+    required this.updated,
+    required this.child,
+  });
 
   final WhatsNewAudience audience;
 
@@ -229,7 +319,8 @@ class _WhatsNewGateState extends State<WhatsNewGate> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showWhatsNewOnce(context, widget.audience, updated: widget.updated);
+      if (mounted)
+        showWhatsNewOnce(context, widget.audience, updated: widget.updated);
     });
   }
 

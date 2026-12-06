@@ -1,0 +1,58 @@
+# Café material costing and device setup
+
+Planning only. This proposal expands the online Windows setup scope in plan 010 to include an Admin-only device. Use one installer, one application and the current update channel. The first release targets cafés linked to a shared server. Independent offline installations have separate local data. Keep their existing setup until a shared-data design is agreed. Temporary loss of connectivity on a linked till is a separate case covered below.
+
+## Owner experience
+
+Add **Materials & Costs** to Admin, with three actions available in Arabic and English. Use the café's currency, show quantities with units beside every number, and support decimal quantities and RTL layouts. Show the last count date and the price basis beside estimates.
+
+1. **Record purchase.** Choose or create a material, enter pack count, size and total paid. Example: two 1 kg bags for 80 LYD. Show 2 kg received and 40 LYD/kg before saving. Remember the last pack size and unit. Support grams/kilograms, milliliters/liters and pieces. Require an explicit pack conversion for cases and sleeves. Never infer weight from volume.
+2. **Count stock.** First use asks for the amount on hand, including opened packs. Later counts prefill the material list and reuse the previous closing count as the opening count. A blank means uncounted. An explicit zero means empty. Support draft, review and confirm. Tell the owner the interval covered, which purchases fall inside it, and which materials still need counts. Allow counts by week or shift. Use actual count timestamps in café time.
+3. **Cost Calculator.** Open from **Admin → Materials & Costs → Cost Calculator** after owner sign-in on Owner only or Both devices. Cashier sessions have no access to material prices or calculations. Select an existing dish, enter materials per serving, and optionally add a usual measured amount and low/high amounts. Support fixed pieces, actual portions per batch, size/option changes and takeaway packaging. Start with five best sellers. Show a per-material breakdown, total range, selling price and amount left before other expenses. Mark missing prices, quantities or recipes as incomplete and identify the missing entry.
+
+## Calculation rules
+
+| Owner question | Rule |
+|---|---|
+| How much did I use? | For each material, opening count + purchases received − supplier returns + transfers in − transfers out − closing count. Start with one stock location per café. Add a reasoned movement entry if stock enters or leaves outside a purchase or sale. A negative result flags counts, units or missing receipts for review. |
+| How much per drink? | Divide measured usage by relevant drinks prepared during the same interval, where that count is known. Support an explicitly labeled manual count during the pilot. If only sold counts are known, label the result “usage per cup sold”. Let the owner select coffee drinks or milk drinks. Mark the figure unavailable if the denominator is zero or unknown. If milk also goes into food, show total milk used and explain the shared use before offering a drink average. |
+| What did that usage cost? | During a count interval, use a quantity-weighted average of opening stock value and purchase costs. Example: 1 kg carried at 40 LYD and 2 kg received for 100 LYD gives 140 ÷ 3 LYD/kg. Carry the closing value into the next interval. Value returns/transfers consistently and retain source amounts. Ask for an opening unit cost or mark the value incomplete. Round displayed currency after multiplying and summing. |
+| What would one item cost today? | Multiply each recipe quantity by its latest effective purchase unit price. Sum low quantities for the low estimate and high quantities for the high estimate. These are recipe bounds, not a statistical prediction. Use a measured typical dose if available. Keep recipe estimates distinct from period usage valued at average cost. |
+| Where did the rest go? | Compare measured usage with expected recipe usage for prepared items and separately recorded waste. Count each loss once. Track the measurement point for coffee (beans before grinding or grounds in basket). A measured yield can convert grounds to bean input. Log purge, test shots and spoilage once by material. Waste allocated to a drink in the calculator is already part of measured stock usage. |
+
+**Pilot example.** 5 kg opening, no purchases, 3 kg closing gives 2 kg used. At 40 LYD/kg that is 80 LYD. Across 200 coffee cups sold it is 10 g and 0.40 LYD per cup sold, including losses. If measured recipes assume 17–20 g and all 200 are single coffee portions, that predicts 3.4–4.0 kg before extra waste. Show the discrepancy and let the owner check deliveries, count times, hopper contents and drink selection. For milk, 20 L opening + 5 L received − 10 L closing gives 15 L used. Across 100 milk drinks sold and with no other milk uses, that is 150 mL per milk drink sold.
+
+## Sales reporting
+
+Extend the current sales report with net sales, estimated material cost for covered items, amount left before wages/rent/other expenses, and coverage by sales value. Show historical lines without cost separately. Use sale-time recipe revisions, units, options, service type, prices and currency. Read the existing discount/refund totals. Count prepared quantities independently of refunded quantities. Use a stable order-line/preparation identifier so split payments, partial refunds and retries cannot multiply costs. Confirm the actual preparation signal in the POS before integrating. If unavailable, start with sale as a disclosed estimate and a simple prepared/refunded/remade adjustment. An unmade cancellation consumes nothing. A refunded prepared drink still consumes its ingredients.
+
+On the period report, show measured material usage cost alongside recipe estimates only for materials and intervals with confirmed counts. Never add both measures together. Link a receipt to an existing till expense when relevant so paying for a bag and consuming beans cannot become two material charges in the same result. Price and cost reports are owner-only.
+
+## Windows installation and access
+
+For new online installations, use **Online → Server → Café slot → Who will use this computer? → Features**. Select the café first so the installer knows which café this device belongs to. Show features available for the selected device role, and refresh the list if the installer goes back and changes the role. On the role screen, ask **Who will use this computer?** Require one choice on new installs. Preview the startup screen and let the installer go back before saving.
+
+| Choice | Startup and everyday behavior |
+|---|---|
+| Both (Owner + Cashier) | Show both sign-in choices. Switching to Admin requires owner authentication. Lock or sign out of Admin on return to the counter. Preserve the open shift and cart. |
+| Cashier only | Open cashier sign-in. Allow counter work, receipts and existing shift functions. Block Admin navigation, setup, reset and restored Admin sessions. If the café lacks an owner, explain where initial setup must take place. |
+| Owner only | Open owner sign-in or authorized initial owner setup. Allow materials, menu management and reports. Block cashier sales, shifts and restored cashier sessions. Owner can review sales from tills linked to the same café. |
+
+Store one device-mode value in the existing installer configuration. Legacy installs retain their currently available screens. Preserve explicit choices on silent updates and keep-settings upgrades. Use existing authorized installer reconfiguration to change roles. Before removing cashier access, resolve open shifts and pending uploads or keep the current mode and explain the blocker. Preserve receipts and café identity. Gate startup, deep links and session restoration centrally. Server authorization enforces café and owner access even if local configuration changes. Scope the device preference to Windows setup. Preserve web, QR, waiter and vendor entry points.
+
+## Implementation sequence and acceptance gates
+
+| Phase | Implementation | Gate before proceeding |
+|---|---|---|
+| 1. Device setup | Extend `windows/installer/cafe_pos.iss`, `lib/features/app_feature.dart`, `lib/main.dart`, auth screens and session restoration. Revise the checkbox design in plan 010 when work starts. | Install each mode fresh, upgrade legacy installs, reconfigure in both directions and run a silent update. Verify authentication, deep links, open-shift protection and saved sales. |
+| 2. Material register | Add café-scoped materials, unit conversions, receipt lines and dated stock movements. Implement owner-only reads/writes, audit edits and retry-safe IDs. | Owner enters the 2 kg receipt in one form. Duplicate submission creates one receipt. Another café or cashier cannot read prices. |
+| 3. Count and usage | Add count sessions and lines, opening costs, period valuation, review and corrections. Serialize confirmation for overlapping counts of the same material. Keep revisions for late deliveries or corrected counts and recompute affected later opening balances. | Reproduce the coffee and milk examples, mixed prices, zero versus blank, negative usage and a corrected prior receipt. Two devices confirming the same count cannot duplicate consumption. |
+| 4. Recipes | Add dated recipe versions linked to stable dish/option IDs, batch yield, packaging and waste records. Keep one calculation implementation or shared fixtures across clients. | Verify dose ranges, double shots, milk substitutions, takeaway cups, batch yields and missing data. A grinder loss recorded once contributes once. |
+| 5. Sales integration | Extend online and local report paths, capture cost versions for sale lines and persist preparation adjustments. Use restricted server-side costing for cashier sales. For disconnected tills queue sale facts and the effective revision reference; if unavailable, resolve by effective time on sync or mark incomplete. Keep owner prices out of cashier-readable payloads. | Price changes preserve yesterday’s figures. Full/partial refunds, voids, remakes, split payments, restarts and replayed offline sales pass the same fixtures. |
+| 6. Owner pilot and rollout | Run one café for one week with coffee, milk, cups and five recipes. Compare two physical counts with receipts and dated sales. Observe the owner entering a receipt and closing a count without help. | Owner can explain usage, per-drink cost and unexplained differences. Validate Arabic/English screens, review gaps with the owner, then enable additional cafés. |
+
+Automatic ingredient deductions, purchase forecasting and ingredient-driven sold-out rules are later decisions based on pilot accuracy. The first release already answers the owner's stock and item-cost questions using receipts, counts and recipes.
+
+## Deployment dependencies
+
+Device mode alone is a Windows installer/POS change. Costing requires schema, access policies and reporting migrations on every Supabase project hosting participating café data, including the main project if it hosts such cafés. Check project routing and migration history first, skip applied migrations, and deploy compatible schema before enabling updated clients. In the release message, list exact migration links in order, which projects require each, and prepared versus applied status. The owner and cashier devices need compatible POS builds for sale-time costing. Existing QR ordering requires no new deployment for this design if current order lines already carry the needed option identifiers; verify that during integration. No SQL has been prepared or applied for this plan.

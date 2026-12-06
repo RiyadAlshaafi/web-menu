@@ -7,36 +7,161 @@ import '../data/cost_repository.dart';
 import '../l10n/l10n_ext.dart';
 import '../state/cafe_store.dart';
 import '../theme/cafe_theme.dart';
-import 'admin_costs_screen.dart' show costUnitLabel, formatCostQty;
+import '../widgets/cafe_date_picker.dart';
+import 'admin_costs_screen.dart' show CostsView, costUnitLabel, formatCostDate, formatCostQty;
 
 /// A typed decimal: Arabic digits and a comma work. [empty] when blank, [invalid] when it
 /// is not a number above zero (zero is allowed only with [allowZero]).
 ({double? value, bool empty, bool invalid}) _readNumber(String text, {bool allowZero = false}) {
   if (text.trim().isEmpty) return (value: null, empty: true, invalid: false);
-  final value = parseMoneyInput(text);
+  final value = parseCostInput(text);
   final bad = value == null || (!allowZero && value <= 0);
   return (value: bad ? null : value, empty: false, invalid: bad);
 }
 
-/// Adds or edits a material. The id is made once when the dialog opens, so pressing Save again
-/// after a lost reply writes the same row. Returns true when saved.
-Future<bool> showCostMaterialDialog(
-  BuildContext context, {
-  CostMaterial? material,
-  required Future<bool> Function(CostMaterial material) onSave,
-}) async {
+String _numberText(double? value) {
+  if (value == null) return '';
+  return value == value.roundToDouble() ? value.toInt().toString() : value.toString();
+}
+
+/// The fields of one purchase: the day, packs × size in a unit, and the total paid. Shared by
+/// the material and purchase dialogs; the dialog owns it and disposes it.
+class _PurchaseFields {
+  _PurchaseFields({CostPurchase? purchase, required CostUnit priceUnit, required DateTime today})
+      : packs = TextEditingController(text: _numberText(purchase?.packCount)),
+        size = TextEditingController(text: _numberText(purchase?.packSize)),
+        paid = TextEditingController(text: _numberText(purchase?.totalPaid)),
+        unit = purchase?.packUnit ?? priceUnit,
+        day = purchase?.purchasedOn ?? today;
+
+  final TextEditingController packs;
+  final TextEditingController size;
+  final TextEditingController paid;
+  CostUnit unit;
+  DateTime day;
+
+  void dispose() {
+    packs.dispose();
+    size.dispose();
+    paid.dispose();
+  }
+
+  bool get blank => [packs, size, paid].every((field) => field.text.trim().isEmpty);
+
+  /// The purchase typed so far: null and no error when [optional] and all blank, else an error
+  /// when partly filled or invalid.
+  ({CostPurchase? purchase, String? error}) read(BuildContext context, {required String id, required String materialId, bool optional = false}) {
+    final l10n = context.l10n;
+    final count = _readNumber(packs.text);
+    final each = _readNumber(size.text);
+    final total = _readNumber(paid.text, allowZero: true);
+    final fields = [count, each, total];
+    if (optional && fields.every((field) => field.empty)) return (purchase: null, error: null);
+    if (fields.any((field) => field.invalid)) return (purchase: null, error: l10n.costsInvalidNumber);
+    if (fields.any((field) => field.empty)) return (purchase: null, error: l10n.costsPurchaseIncomplete);
+    return (
+      purchase: CostPurchase(
+        id: id,
+        materialId: materialId,
+        purchasedOn: day,
+        packCount: count.value!,
+        packSize: each.value!,
+        packUnit: unit,
+        totalPaid: total.value!,
+      ),
+      error: null,
+    );
+  }
+
+  /// The fields, with a line showing what was received and the price per [priceUnit].
+  List<Widget> build(
+    BuildContext context, {
+    required CostUnit priceUnit,
+    required DateTime today,
+    required bool enabled,
+    required VoidCallback changed,
+  }) {
+    final l10n = context.l10n;
+    final money = context.watch<CafeStore>().currency;
+    InputDecoration field(String label) => InputDecoration(labelText: label, isDense: true);
+    const number = TextInputType.numberWithOptions(decimal: true);
+    final typed = read(context, id: '', materialId: '');
+    final purchase = typed.purchase;
+    final price = purchase?.unitPrice(priceUnit);
+    return [
+      Row(
+        children: [
+          Text(l10n.costsPurchaseDate),
+          const SizedBox(width: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.event_outlined, size: 18),
+            label: Text(formatCostDate(context, day)),
+            onPressed: !enabled
+                ? null
+                : () async {
+                    final picked = await showCafeDatePicker(context: context, value: day);
+                    final start = picked?.start;
+                    if (start == null) return;
+                    day = costDay(start.isAfter(today) ? today : start);
+                    changed();
+                  },
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(controller: packs, enabled: enabled, keyboardType: number, decoration: field(l10n.costsPackCount), onChanged: (_) => changed()),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(controller: size, enabled: enabled, keyboardType: number, decoration: field(l10n.costsPackSize), onChanged: (_) => changed()),
+          ),
+          const SizedBox(width: 6),
+          DropdownButton<CostUnit>(
+            value: unit.canConvertTo(priceUnit) ? unit : priceUnit,
+            items: [for (final item in priceUnit.sameFamily) DropdownMenuItem(value: item, child: Text(costUnitLabel(context, item)))],
+            onChanged: !enabled
+                ? null
+                : (value) {
+                    if (value == null) return;
+                    unit = value;
+                    changed();
+                  },
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      TextField(controller: paid, enabled: enabled, keyboardType: number, decoration: field(l10n.costsTotalPaid), onChanged: (_) => changed()),
+      if (purchase != null && price != null) ...[
+        const SizedBox(height: 12),
+        Text(
+          '${l10n.costsReceived(formatCostQty(context, purchase.received, purchase.packUnit))} · '
+          '${l10n.costsPerUnit(money.format(price), costUnitLabel(context, priceUnit))}',
+          style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink),
+        ),
+      ],
+    ];
+  }
+}
+
+/// Adds or edits a material; a new one may come with its first purchase. Ids are made once when
+/// the dialog opens, so pressing Save again after a lost reply writes the same rows. Returns
+/// true when saved.
+Future<bool> showCostMaterialDialog(BuildContext context, {required CostsView view, CostMaterial? material}) async {
   final saved = await showDialog<bool>(
     context: context,
-    builder: (_) => _MaterialDialog(material: material, onSave: onSave),
+    builder: (_) => _MaterialDialog(view: view, material: material),
   );
   return saved ?? false;
 }
 
 class _MaterialDialog extends StatefulWidget {
-  const _MaterialDialog({required this.material, required this.onSave});
+  const _MaterialDialog({required this.view, required this.material});
 
+  final CostsView view;
   final CostMaterial? material;
-  final Future<bool> Function(CostMaterial material) onSave;
 
   @override
   State<_MaterialDialog> createState() => _MaterialDialogState();
@@ -44,43 +169,20 @@ class _MaterialDialog extends StatefulWidget {
 
 class _MaterialDialogState extends State<_MaterialDialog> {
   late final String id = widget.material?.id ?? CostRepository.newId();
+  final String purchaseId = CostRepository.newId();
   late final name = TextEditingController(text: widget.material?.name ?? '');
-  late final packs = TextEditingController(text: _text(widget.material?.purchase?.packCount));
-  late final size = TextEditingController(text: _text(widget.material?.purchase?.packSize));
-  late final paid = TextEditingController(text: _text(widget.material?.purchase?.totalPaid));
   late CostUnit priceUnit = widget.material?.priceUnit ?? CostUnit.kg;
-  late CostUnit packUnit = widget.material?.purchase?.packUnit ?? priceUnit;
+  late final first = _PurchaseFields(priceUnit: priceUnit, today: widget.view.today);
   String? error;
   bool saving = false;
 
-  static String _text(double? value) {
-    if (value == null) return '';
-    return value == value.roundToDouble() ? value.toInt().toString() : value.toString();
-  }
+  bool get adding => widget.material == null;
 
   @override
   void dispose() {
     name.dispose();
-    packs.dispose();
-    size.dispose();
-    paid.dispose();
+    first.dispose();
     super.dispose();
-  }
-
-  /// The purchase typed so far: null when all blank, or an error when partly filled or invalid.
-  ({CostPurchase? purchase, String? error}) _purchase() {
-    final l10n = context.l10n;
-    final count = _readNumber(packs.text);
-    final each = _readNumber(size.text);
-    final total = _readNumber(paid.text, allowZero: true);
-    final fields = [count, each, total];
-    if (fields.every((field) => field.empty)) return (purchase: null, error: null);
-    if (fields.any((field) => field.invalid)) return (purchase: null, error: l10n.costsInvalidNumber);
-    if (fields.any((field) => field.empty)) return (purchase: null, error: l10n.costsPurchaseIncomplete);
-    return (
-      purchase: CostPurchase(packCount: count.value!, packSize: each.value!, packUnit: packUnit, totalPaid: total.value!),
-      error: null,
-    );
   }
 
   Future<void> _save() async {
@@ -90,7 +192,7 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       setState(() => error = l10n.costsNameRequired);
       return;
     }
-    final typed = _purchase();
+    final typed = adding ? first.read(context, id: purchaseId, materialId: id, optional: true) : (purchase: null, error: null);
     if (typed.error != null) {
       setState(() => error = typed.error);
       return;
@@ -99,7 +201,13 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       error = null;
       saving = true;
     });
-    final ok = await widget.onSave(CostMaterial(id: id, name: trimmed, priceUnit: priceUnit, purchase: typed.purchase));
+    final material = CostMaterial(id: id, name: trimmed, priceUnit: priceUnit);
+    final purchase = typed.purchase;
+    final ok = await widget.view.run((repo) async {
+      final failed = await repo.saveMaterial(material);
+      if (failed != null || purchase == null) return failed;
+      return repo.savePurchase(purchase);
+    });
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context, true);
@@ -108,27 +216,13 @@ class _MaterialDialogState extends State<_MaterialDialog> {
     }
   }
 
-  Widget _unitBox(CostUnit value, List<CostUnit> units, ValueChanged<CostUnit> onChanged) {
-    return DropdownButton<CostUnit>(
-      value: value,
-      items: [for (final unit in units) DropdownMenuItem(value: unit, child: Text(costUnitLabel(context, unit)))],
-      onChanged: saving ? null : (unit) => unit == null ? null : onChanged(unit),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final money = context.watch<CafeStore>().currency;
-    final typed = _purchase();
-    final purchase = typed.purchase;
-    final price = purchase?.unitPrice(priceUnit);
-    // An existing material keeps its unit family: its recipe lines are in that family.
-    final priceUnits = widget.material == null ? CostUnit.values : priceUnit.sameFamily;
-    InputDecoration field(String label) => InputDecoration(labelText: label, isDense: true);
-    const number = TextInputType.numberWithOptions(decimal: true);
+    // An existing material keeps its unit family: its recipe lines and purchases are in it.
+    final priceUnits = adding ? CostUnit.values : priceUnit.sameFamily;
     return AlertDialog(
-      title: Text(widget.material == null ? l10n.costsAddMaterial : l10n.costsEditMaterial),
+      title: Text(adding ? l10n.costsAddMaterial : l10n.costsEditMaterial),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -136,47 +230,34 @@ class _MaterialDialogState extends State<_MaterialDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(controller: name, autofocus: widget.material == null, maxLength: 80, decoration: field(l10n.costsMaterialName)),
+              TextField(
+                controller: name,
+                autofocus: adding,
+                maxLength: 80,
+                decoration: InputDecoration(labelText: l10n.costsMaterialName, isDense: true),
+              ),
               Row(
                 children: [
                   Text(l10n.costsPriceUnit),
                   const SizedBox(width: 12),
-                  _unitBox(priceUnit, priceUnits, (unit) => setState(() {
-                        priceUnit = unit;
-                        if (!packUnit.canConvertTo(unit)) packUnit = unit;
-                      })),
+                  DropdownButton<CostUnit>(
+                    value: priceUnit,
+                    items: [for (final unit in priceUnits) DropdownMenuItem(value: unit, child: Text(costUnitLabel(context, unit)))],
+                    onChanged: saving
+                        ? null
+                        : (unit) => setState(() {
+                              if (unit == null) return;
+                              priceUnit = unit;
+                              if (!first.unit.canConvertTo(unit)) first.unit = unit;
+                            }),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(l10n.costsLastPurchase, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(controller: packs, keyboardType: number, decoration: field(l10n.costsPackCount), onChanged: (_) => setState(() {})),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(controller: size, keyboardType: number, decoration: field(l10n.costsPackSize), onChanged: (_) => setState(() {})),
-                  ),
-                  const SizedBox(width: 6),
-                  _unitBox(packUnit, priceUnit.sameFamily, (unit) => setState(() => packUnit = unit)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: paid,
-                keyboardType: number,
-                decoration: field(l10n.costsTotalPaid),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (purchase != null && price != null) ...[
+              if (adding) ...[
                 const SizedBox(height: 12),
-                Text(
-                  '${l10n.costsReceived(formatCostQty(context, purchase.received, packUnit))} · '
-                  '${l10n.costsPerUnit(money.format(price), costUnitLabel(context, priceUnit))}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink),
-                ),
+                Text(l10n.costsFirstPurchase, style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                ...first.build(context, priceUnit: priceUnit, today: widget.view.today, enabled: !saving, changed: () => setState(() {})),
               ],
               if (error != null) ...[
                 const SizedBox(height: 12),
@@ -188,6 +269,97 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       ),
       actions: [
         TextButton(onPressed: saving ? null : () => Navigator.pop(context, false), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: saving ? null : _save, child: Text(l10n.costsSave)),
+      ],
+    );
+  }
+}
+
+/// Adds a purchase of [material], or edits [purchase]. Returns what was saved, or null.
+Future<CostPurchase?> showCostPurchaseDialog(
+  BuildContext context, {
+  required CostsView view,
+  required CostMaterial material,
+  CostPurchase? purchase,
+}) {
+  return showDialog<CostPurchase>(
+    context: context,
+    builder: (_) => _PurchaseDialog(view: view, material: material, purchase: purchase),
+  );
+}
+
+class _PurchaseDialog extends StatefulWidget {
+  const _PurchaseDialog({required this.view, required this.material, required this.purchase});
+
+  final CostsView view;
+  final CostMaterial material;
+  final CostPurchase? purchase;
+
+  @override
+  State<_PurchaseDialog> createState() => _PurchaseDialogState();
+}
+
+class _PurchaseDialogState extends State<_PurchaseDialog> {
+  late final String id = widget.purchase?.id ?? CostRepository.newId();
+  late final fields = _PurchaseFields(purchase: widget.purchase, priceUnit: widget.material.priceUnit, today: widget.view.today);
+  String? error;
+  bool saving = false;
+
+  @override
+  void dispose() {
+    fields.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final typed = fields.read(context, id: id, materialId: widget.material.id);
+    final purchase = typed.purchase;
+    if (purchase == null) {
+      setState(() => error = typed.error);
+      return;
+    }
+    setState(() {
+      error = null;
+      saving = true;
+    });
+    final ok = await widget.view.run((repo) => repo.savePurchase(purchase));
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context, purchase);
+    } else {
+      setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(widget.purchase == null ? l10n.costsAddPurchaseOf(widget.material.name) : l10n.costsEditPurchase),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...fields.build(
+                context,
+                priceUnit: widget.material.priceUnit,
+                today: widget.view.today,
+                enabled: !saving,
+                changed: () => setState(() {}),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(error!, style: const TextStyle(color: CafeColors.alert)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: saving ? null : () => Navigator.pop(context), child: Text(l10n.commonCancel)),
         FilledButton(onPressed: saving ? null : _save, child: Text(l10n.costsSave)),
       ],
     );
@@ -234,7 +406,7 @@ class _LineDialogState extends State<_LineDialog> {
   String? error;
   bool saving = false;
 
-  static String _text(double? value) => _MaterialDialogState._text(value);
+  static String _text(double? value) => _numberText(value);
 
   /// Recipes are usually in the small unit: grams for a kg-priced material, mL for litres.
   static CostUnit _defaultUnit(CostMaterial material) => switch (material.priceUnit) {

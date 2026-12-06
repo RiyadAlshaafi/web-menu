@@ -89,6 +89,7 @@ var
   ServerUrls: array of String;
   ServerKeys: array of String;
   SlotPage: TInputOptionWizardPage;
+  RolePage: TInputOptionWizardPage;
   SlotNamesFor: Integer;
   ResetPage: TInputOptionWizardPage;
   ResetTicket: String;
@@ -520,6 +521,11 @@ begin
     if I = BigCount then AddGroupRow('Small features');
     Key := FeatureKeys[I];
     if Offline and not WorksOffline(Key) then Continue;
+    if not Offline then
+    begin
+      if (RolePage.SelectedValueIndex = 1) and (Key = 'menu_design') then Continue;
+      if (RolePage.SelectedValueIndex = 0) and ((Key = 'cash_drawer') or (Key = 'move_tables')) then Continue;
+    end;
     Row := FeatureList.AddCheckBox(FeatureLabel(Key), '', 1, StartsTicked(Key, Saved), True, False, False, nil);
     SetArrayLength(RowKeys, Row + 1);
     RowKeys[Row] := Key;
@@ -567,6 +573,12 @@ begin
       Listed := Listed + '"' + RowKeys[Row] + '"';
     end;
   Result := '{"mode": "' + Mode + '", "features": [' + List + '], "listed": [' + Listed + ']';
+  if not OfflineChosen then
+    case RolePage.SelectedValueIndex of
+      0: Result := Result + ', "device_role":"owner"';
+      1: Result := Result + ', "device_role":"cashier"';
+      2: Result := Result + ', "device_role":"both"';
+    end;
   if not OfflineChosen and (SlotPage.SelectedValueIndex >= 0) then
     Result := Result + ', "slot": ' + IntToStr(SlotPage.SelectedValueIndex + 1);
   if not OfflineChosen and (ChosenServer > 0) then
@@ -642,7 +654,24 @@ begin
   if SavedSlot > 0 then SlotPage.SelectedValueIndex := SavedSlot - 1;
   SlotNamesFor := 0;
 
-  ResetPage := CreateInputOptionPage(SlotPage.ID, 'Admin PIN',
+  RolePage := CreateInputOptionPage(SlotPage.ID, 'Device role',
+    'Who will use this computer?', 'Choose which sign-in screens are available on this device.',
+    True, False);
+  RolePage.Add('Owner only');
+  RolePage.Add('Cashier only');
+  RolePage.Add('Both (Owner and Cashier)');
+  RolePage.SelectedValueIndex := -1;
+  if SavedFeatures <> '' then
+  begin
+    case JsonTextField(SavedFeatures, 'device_role') of
+      'owner': RolePage.SelectedValueIndex := 0;
+      'cashier': RolePage.SelectedValueIndex := 1;
+    else
+      RolePage.SelectedValueIndex := 2;
+    end;
+  end;
+
+  ResetPage := CreateInputOptionPage(RolePage.ID, 'Admin PIN',
     'Forgot the offline admin PIN?',
     'Tick this to let the cafe set a new admin PIN when Cafe POS opens. No internet is needed for it. ' +
     'Sales, menu, cashiers and settings are kept. The reset can be used once, within 24 hours.',
@@ -665,13 +694,13 @@ begin
     Result := not (Installed and SetUpTill)
   else if KeepSettings then
     Result := (PageID = PasswordPage.ID) or (PageID = ModePage.ID) or (PageID = ServerPage.ID) or
-      (PageID = SlotPage.ID) or
+      (PageID = SlotPage.ID) or (PageID = RolePage.ID) or
       (PageID = ResetPage.ID) or (PageID = FeaturePage.ID)
   else
   begin
     // The server list is read once online is picked; with only server 1 the page is skipped.
     if (PageID = ServerPage.ID) and not OfflineChosen then LoadServers;
-    Result := ((PageID = SlotPage.ID) and OfflineChosen) or ((PageID = ResetPage.ID) and not OfflineChosen) or
+    Result := (((PageID = SlotPage.ID) or (PageID = RolePage.ID)) and OfflineChosen) or ((PageID = ResetPage.ID) and not OfflineChosen) or
       ((PageID = ServerPage.ID) and (OfflineChosen or (GetArrayLength(ServerIds) < 2)));
   end;
 end;
@@ -691,6 +720,19 @@ begin
   begin
     MsgBox('Pick the cafe slot for this till.', mbError, MB_OK);
     Result := False;
+    Exit;
+  end;
+  if CurPageID = RolePage.ID then
+  begin
+    if RolePage.SelectedValueIndex < 0 then
+    begin
+      MsgBox('Choose who will use this computer.', mbError, MB_OK);
+      Result := False;
+    end
+    else if (RolePage.SelectedValueIndex = 0) and (SavedFeatures <> '') and
+      (JsonTextField(SavedFeatures, 'device_role') <> 'owner') then
+      Result := MsgBox('Owner only removes cashier access on this computer. Have you closed all its shifts and uploaded its pending sales?',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
     Exit;
   end;
   if (CurPageID = ResetPage.ID) and ResetPage.Values[0] then

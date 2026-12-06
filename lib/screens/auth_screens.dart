@@ -88,6 +88,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> with SingleTickerProvid
               Text(context.l10n.authDeviceNotLinked, style: const TextStyle(color: CafeColors.alert, fontSize: 13, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
             ],
+            if (!store.features.deviceRole.allowsOwner && !store.hasAdmin && store.deviceLinked && !store.serverUnreachable)
+              Text(context.l10n.authOwnerDeviceSetup),
             if (store.adminResetReady) ...[
               const _AdminResetReadyCard(),
               const SizedBox(height: 16),
@@ -99,7 +101,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> with SingleTickerProvid
                 ),
                 const Spacer(),
                 const _FullscreenChip(),
-                GhostChip(
+                if (store.features.deviceRole.allowsOwner)
+                  GhostChip(
                   label: context.l10n.authSwitchToAdminSignIn,
                   icon: Icons.shield_outlined,
                   onTap: () => context.go(store.hasAdmin ? '/admin/login' : '/admin/setup'),
@@ -594,7 +597,8 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
               const _DevLogo(child: _AuthBrand()),
               const Spacer(),
               const _FullscreenChip(),
-              GhostChip(
+              if (store.features.deviceRole.allowsCashier)
+                GhostChip(
                 label: context.l10n.authStaffPos,
                 icon: Icons.point_of_sale,
                 onTap: () => context.go('/login'),
@@ -692,7 +696,8 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
               const _DevLogo(child: _AuthBrand()),
               const Spacer(),
               const _FullscreenChip(),
-              GhostChip(
+              if (store.features.deviceRole.allowsCashier)
+                GhostChip(
                 label: context.l10n.authStaffPos,
                 icon: Icons.point_of_sale,
                 onTap: () => context.go('/login'),

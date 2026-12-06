@@ -41,12 +41,12 @@ begin
   perform set_config('request.headers', '{}', true);
   perform set_config('request.jwt.claim.sub', admin_id::text, true);
   execute 'set local role authenticated';
-  insert into public.cost_materials (id, restaurant_id, name, price_unit, pack_count, pack_size, pack_unit, total_paid)
-    values (beans, rid, 'Beans', 'kg', 2, 1, 'kg', 80);
+  insert into public.cost_materials (id, restaurant_id, name, price_unit)
+    values (beans, rid, 'Beans', 'kg');
   -- A retry of the same save keeps one row.
-  insert into public.cost_materials (id, restaurant_id, name, price_unit, pack_count, pack_size, pack_unit, total_paid)
-    values (beans, rid, 'Beans', 'kg', 2, 1, 'kg', 80)
-    on conflict (id) do update set total_paid = excluded.total_paid;
+  insert into public.cost_materials (id, restaurant_id, name, price_unit)
+    values (beans, rid, 'Beans', 'kg')
+    on conflict (id) do update set name = excluded.name;
   insert into public.cost_materials (id, restaurant_id, name, price_unit) values (milk, rid, 'Milk', 'l');
   insert into public.cost_recipe_lines (id, restaurant_id, menu_item_id, material_id, unit, amount, amount_low, amount_high)
     values (line_id, rid, latte, beans, 'g', 18, 17, 20);
@@ -64,31 +64,18 @@ begin
   assert blocked, 'a gram amount of a litre-priced material is refused';
   blocked := false;
   begin
-    insert into public.cost_materials (restaurant_id, name, price_unit, pack_count, pack_size, pack_unit, total_paid)
-      values (rid, 'Sugar', 'kg', 1, 1, 'l', 5);
-  exception when check_violation then blocked := true;
-  end;
-  assert blocked, 'a purchase in litres for a kg-priced material is refused';
-  blocked := false;
-  begin
     update public.cost_materials set price_unit = 'l' where id = beans;
   exception when check_violation then blocked := true;
   end;
   assert blocked, 'a material used in a recipe cannot switch from weight to volume';
 
-  -- Amounts stay in order, and a purchase is all or nothing.
+  -- Amounts stay in order (purchases are checked in cost_profit_test.sql).
   blocked := false;
   begin
     update public.cost_recipe_lines set amount_low = 19 where id = line_id;
   exception when check_violation then blocked := true;
   end;
   assert blocked, 'low above usual is refused';
-  blocked := false;
-  begin
-    insert into public.cost_materials (restaurant_id, name, price_unit, pack_count) values (rid, 'Cups', 'pc', 50);
-  exception when check_violation then blocked := true;
-  end;
-  assert blocked, 'a half-filled purchase is refused';
   blocked := false;
   begin
     insert into public.cost_materials (restaurant_id, name, price_unit) values (rid, ' beans ', 'g');
@@ -124,10 +111,10 @@ begin
   assert n = 0, 'a request with a cashier token never reads prices, got ' || n;
   select count(*) into n from public.cost_recipe_lines;
   assert n = 0, 'a request with a cashier token never reads recipes';
-  update public.cost_materials set total_paid = 1 where id = beans;
+  update public.cost_materials set name = 'Changed' where id = beans;
   execute 'reset role';
-  select total_paid into n from public.cost_materials where id = beans;
-  assert n = 80, 'a request with a cashier token changes nothing';
+  select count(*) into n from public.cost_materials where id = beans and name = 'Beans';
+  assert n = 1, 'a request with a cashier token changes nothing';
 
   -- ---------------------------------------------------------------- another café's owner
   perform set_config('request.headers', '{}', true);

@@ -104,3 +104,13 @@ double? parseMoneyInput(String text) {
   if (value == null || value.isNaN || value.isInfinite || value < 0) return null;
   return value;
 }
+
+/// Cost inputs accept dotted or Arabic decimals and unambiguous comma decimals.
+/// A pasted grouped amount must never silently become one thousandth of itself.
+double? parseCostInput(String input) {
+  final text = input.trim();
+  final numeric = RegExp(r'^[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,\u066b][0-9\u0660-\u0669\u06f0-\u06f9]+)?$');
+  final ambiguousComma = RegExp(r'^[0-9\u0660-\u0669\u06f0-\u06f9]{1,3},[0-9\u0660-\u0669\u06f0-\u06f9]{3}$');
+  if (!numeric.hasMatch(text) || ambiguousComma.hasMatch(text)) return null;
+  return parseMoneyInput(text);
+}

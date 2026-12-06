@@ -662,6 +662,12 @@ abstract class AppLocalizations {
   /// **'Cashier Sign In'**
   String get authCashierSignInTitle;
 
+  /// No description provided for @authOwnerDeviceSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an owner-enabled device to set up or sign in to the owner account.'**
+  String get authOwnerDeviceSetup;
+
   /// No description provided for @authCashierSignInSubtitle.
   ///
   /// In en, this message translates to:
@@ -5609,7 +5615,7 @@ abstract class AppLocalizations {
   /// No description provided for @costsMaterialsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Add what you buy and what you paid. The price per unit is worked out for you.'**
+  /// **'Add what you buy, then each purchase with its date and what you paid. Each sale uses the price of its time.'**
   String get costsMaterialsHelp;
 
   /// No description provided for @costsAddMaterial.
@@ -5635,12 +5641,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price per'**
   String get costsPriceUnit;
-
-  /// No description provided for @costsLastPurchase.
-  ///
-  /// In en, this message translates to:
-  /// **'Last purchase (optional)'**
-  String get costsLastPurchase;
 
   /// No description provided for @costsPackCount.
   ///
@@ -5711,7 +5711,7 @@ abstract class AppLocalizations {
   /// No description provided for @costsInvalidNumber.
   ///
   /// In en, this message translates to:
-  /// **'Enter a number above zero.'**
+  /// **'Enter a valid amount without thousands separators. Use a dot for three decimal places.'**
   String get costsInvalidNumber;
 
   /// No description provided for @costsPurchaseIncomplete.
@@ -5915,14 +5915,572 @@ abstract class AppLocalizations {
   /// No description provided for @costsPriceBasis.
   ///
   /// In en, this message translates to:
-  /// **'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.'**
+  /// **'Prices come from each material\'s latest purchase. Wages, rent and other costs are in the Profit report.'**
   String get costsPriceBasis;
 
   /// No description provided for @costsUnitInUse.
   ///
   /// In en, this message translates to:
-  /// **'This material is in a recipe, so it can\'t switch between weight, volume and pieces.'**
+  /// **'This material has purchases or is in a recipe, so it can\'t switch between weight, volume and pieces.'**
   String get costsUnitInUse;
+
+  /// No description provided for @costsTabMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly costs'**
+  String get costsTabMonthly;
+
+  /// No description provided for @costsTabReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit report'**
+  String get costsTabReport;
+
+  /// No description provided for @costsEstimatedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Some prices come from a purchase dated after this day.'**
+  String get costsEstimatedNote;
+
+  /// No description provided for @costsLastBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Last bought {date}'**
+  String costsLastBought(String date);
+
+  /// No description provided for @costsPurchaseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 purchase} other{{count} purchases}}'**
+  String costsPurchaseCount(int count);
+
+  /// No description provided for @costsAddPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Add purchase'**
+  String get costsAddPurchase;
+
+  /// No description provided for @costsAddPurchaseOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Add purchase: {name}'**
+  String costsAddPurchaseOf(String name);
+
+  /// No description provided for @costsEditPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit purchase'**
+  String get costsEditPurchase;
+
+  /// No description provided for @costsPurchasesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases: {name}'**
+  String costsPurchasesOf(String name);
+
+  /// No description provided for @costsNoPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases yet. Add one to give this material a price.'**
+  String get costsNoPurchases;
+
+  /// No description provided for @costsPurchaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought on'**
+  String get costsPurchaseDate;
+
+  /// No description provided for @costsFirstPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'First purchase (optional)'**
+  String get costsFirstPurchase;
+
+  /// No description provided for @costsDeletePurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete purchase'**
+  String get costsDeletePurchaseTitle;
+
+  /// No description provided for @costsDeletePurchaseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this purchase? Sales after it will use the purchase before it.'**
+  String get costsDeletePurchaseConfirm;
+
+  /// No description provided for @costsFixedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent, electricity, wages, your Tawla subscription and anything else you pay every month outside the till. Don\'t add what you already pay from the till: those expenses are counted below.'**
+  String get costsFixedHelp;
+
+  /// No description provided for @costsAddFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add monthly cost'**
+  String get costsAddFixed;
+
+  /// No description provided for @costsEditFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit monthly cost'**
+  String get costsEditFixed;
+
+  /// No description provided for @costsNoFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly costs yet.'**
+  String get costsNoFixed;
+
+  /// No description provided for @costsDeleteFixedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete monthly cost'**
+  String get costsDeleteFixedTitle;
+
+  /// No description provided for @costsDeleteFixedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? It leaves every month of the Profit report.'**
+  String costsDeleteFixedConfirm(String name);
+
+  /// No description provided for @costsFixedKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get costsFixedKind;
+
+  /// No description provided for @costsFixedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get costsFixedName;
+
+  /// No description provided for @costsMonthlyAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount each month'**
+  String get costsMonthlyAmount;
+
+  /// No description provided for @costsFromMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get costsFromMonth;
+
+  /// No description provided for @costsUntilMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get costsUntilMonth;
+
+  /// No description provided for @costsStillPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Still paid every month'**
+  String get costsStillPaid;
+
+  /// No description provided for @costsFixedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {month}'**
+  String costsFixedSince(String month);
+
+  /// No description provided for @costsFixedBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String costsFixedBetween(String from, String to);
+
+  /// No description provided for @costsPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String costsPerMonth(String amount);
+
+  /// No description provided for @costsChangeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Change amount'**
+  String get costsChangeAmount;
+
+  /// No description provided for @costsChangeAmountOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Change amount: {name}'**
+  String costsChangeAmountOf(String name);
+
+  /// No description provided for @costsNowPaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {amount} a month'**
+  String costsNowPaying(String amount);
+
+  /// No description provided for @costsNewMonthlyAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'New amount each month'**
+  String get costsNewMonthlyAmount;
+
+  /// No description provided for @costsChangeAmountNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Months before keep the old amount.'**
+  String get costsChangeAmountNote;
+
+  /// No description provided for @costsInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter zero or more without thousands separators. Use a dot for three decimal places.'**
+  String get costsInvalidAmount;
+
+  /// No description provided for @costsEndsBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The last month can\'t be before the first.'**
+  String get costsEndsBeforeStart;
+
+  /// No description provided for @costsKindRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get costsKindRent;
+
+  /// No description provided for @costsKindElectricity.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity'**
+  String get costsKindElectricity;
+
+  /// No description provided for @costsKindWages.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages'**
+  String get costsKindWages;
+
+  /// No description provided for @costsKindTawla.
+  ///
+  /// In en, this message translates to:
+  /// **'Tawla subscription'**
+  String get costsKindTawla;
+
+  /// No description provided for @costsKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get costsKindOther;
+
+  /// No description provided for @costsTillExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Till expenses in the Profit report'**
+  String get costsTillExpensesTitle;
+
+  /// No description provided for @costsTillExpensesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only tick operating expenses. For ingredients paid from the drawer, use a separate Ingredients / Stock Purchases expense category and untick it here. The purchase still reduces drawer cash, but profit only deducts ingredients used. Leave owner withdrawals unticked.'**
+  String get costsTillExpensesHelp;
+
+  /// No description provided for @costsSetupStockPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Stock Purchases category'**
+  String get costsSetupStockPurchases;
+
+  /// No description provided for @costsNoExpenseTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'No expense types yet.'**
+  String get costsNoExpenseTypes;
+
+  /// No description provided for @costsReportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales less material costs at the price of their time, till expenses and monthly costs. Up to 12 months.'**
+  String get costsReportHelp;
+
+  /// No description provided for @costsReportFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get costsReportFrom;
+
+  /// No description provided for @costsReportTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get costsReportTo;
+
+  /// No description provided for @costsReportRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get costsReportRefresh;
+
+  /// No description provided for @costsReportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the sales for this report. Check the connection and try again.'**
+  String get costsReportFailed;
+
+  /// No description provided for @costsReportByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get costsReportByMonth;
+
+  /// No description provided for @costsReportByItem.
+  ///
+  /// In en, this message translates to:
+  /// **'By item'**
+  String get costsReportByItem;
+
+  /// No description provided for @costsReportNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes sold in these months.'**
+  String get costsReportNoSales;
+
+  /// No description provided for @costsReportSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get costsReportSales;
+
+  /// No description provided for @costsReportMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get costsReportMaterials;
+
+  /// No description provided for @costsReportTillCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Till expenses'**
+  String get costsReportTillCosts;
+
+  /// No description provided for @costsReportFixedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly costs'**
+  String get costsReportFixedCosts;
+
+  /// No description provided for @costsReportLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get costsReportLeft;
+
+  /// No description provided for @costsReportProfitEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated profit'**
+  String get costsReportProfitEstimate;
+
+  /// No description provided for @costsReportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get costsReportTotal;
+
+  /// No description provided for @costsReportMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get costsReportMonth;
+
+  /// No description provided for @costsReportItemsSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Items sold'**
+  String get costsReportItemsSold;
+
+  /// No description provided for @costsReportBreakEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Items to cover costs'**
+  String get costsReportBreakEven;
+
+  /// No description provided for @costsReportItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get costsReportItem;
+
+  /// No description provided for @costsReportSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get costsReportSold;
+
+  /// No description provided for @costsReportPriceEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Price each'**
+  String get costsReportPriceEach;
+
+  /// No description provided for @costsReportMaterialEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials each'**
+  String get costsReportMaterialEach;
+
+  /// No description provided for @costsReportShareEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs share each'**
+  String get costsReportShareEach;
+
+  /// No description provided for @costsReportFullCostEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Full cost each'**
+  String get costsReportFullCostEach;
+
+  /// No description provided for @costsReportLeftEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Left each'**
+  String get costsReportLeftEach;
+
+  /// No description provided for @costsReportLeftTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Left in all'**
+  String get costsReportLeftTotal;
+
+  /// No description provided for @costsReportIncompleteRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe is missing a price or an amount.'**
+  String get costsReportIncompleteRecipe;
+
+  /// No description provided for @costsReportCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes with every price cover {percent} of dish sales; the rest count only the materials that have a price.'**
+  String costsReportCoverage(String percent);
+
+  /// No description provided for @costsReportNoRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'No recipe: {names}.'**
+  String costsReportNoRecipe(String names);
+
+  /// No description provided for @costsReportIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe missing a price or an amount: {names}.'**
+  String costsReportIncomplete(String names);
+
+  /// No description provided for @costsReportEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought after some sales, so the first purchase stands in before it: {names}.'**
+  String costsReportEstimated(String names);
+
+  /// No description provided for @costsReportUnshared.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of costs fell in months with no sales: in the totals, in no item\'s share.'**
+  String costsReportUnshared(String amount);
+
+  /// No description provided for @costsReportPartMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month is not over: its monthly costs count in full.'**
+  String get costsReportPartMonth;
+
+  /// No description provided for @costsReportBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses today\'s recipes and usual amounts for every sale. An item\'s share of costs is that month\'s till expenses and monthly costs shared by each item\'s part of that month\'s sales money. Waste is not included.'**
+  String get costsReportBasis;
+
+  /// No description provided for @costsWagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages in the Profit report'**
+  String get costsWagesTitle;
+
+  /// No description provided for @costsWagesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where the Profit report takes wages from, so they are counted once. The choice applies to every month in the report range you pick. Drawer cash, receipts and the Wages ledger don\'t change.'**
+  String get costsWagesHelp;
+
+  /// No description provided for @costsWagesCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier wage expense type'**
+  String get costsWagesCategory;
+
+  /// No description provided for @costsWagesCategoryGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This expense type was deleted. Pick the one the cashier uses for wages.'**
+  String get costsWagesCategoryGone;
+
+  /// No description provided for @costsWagesAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get costsWagesAutomatic;
+
+  /// No description provided for @costsWagesAutomaticHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses wages recorded at the cashier under this expense type. Wages rows in Monthly costs are left out of profit.'**
+  String get costsWagesAutomaticHelp;
+
+  /// No description provided for @costsWagesManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get costsWagesManual;
+
+  /// No description provided for @costsWagesManualHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your Wages rows in Monthly costs. This cashier expense type is left out of profit.'**
+  String get costsWagesManualHelp;
+
+  /// No description provided for @costsWagesPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the cashier\'s wage expense type, then Automatic or Manual. Until then the report works as before.'**
+  String get costsWagesPickCategory;
+
+  /// No description provided for @costsWagesNotChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen yet: the report works as before.'**
+  String get costsWagesNotChosen;
+
+  /// No description provided for @costsWagesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every month in the Profit report range.'**
+  String get costsWagesRange;
+
+  /// No description provided for @costsWagesSetByChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by Wages: {source}'**
+  String costsWagesSetByChoice(String source);
+
+  /// No description provided for @costsReportWages.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages: {source}. This applies to every month in this range.'**
+  String costsReportWages(String source);
+
+  /// No description provided for @costsReportWagesNotChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages: not chosen yet, so wage expenses and Wages monthly costs both count, as before. Choose Automatic or Manual in Monthly costs.'**
+  String get costsReportWagesNotChosen;
 }
 
 class _AppLocalizationsDelegate

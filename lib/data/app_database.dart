@@ -2140,25 +2140,53 @@ class AppDatabase {
     return params;
   }
 
+  static String _reportDay(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
   /// The admin's summary report of the Tripoli days [from] to [to] (both included): from the
   /// server online, from every sale saved on this PC on an offline till. A till that lost its
   /// connection has only part of the sales, so it gets an error instead of wrong totals.
-  Future<({SalesReport? report, String? error})> salesReport(DateTime from, DateTime to) async {
-    if (isLocal) return (report: _localSalesReport(from, to), error: null);
+  /// [withDishes] false skips the dishes sold (best and slow sellers).
+  Future<({SalesReport? report, String? error})> salesReport(DateTime from, DateTime to, {bool withDishes = true}) async {
+    if (isLocal) return (report: _localSalesReport(from, to, withDishes: withDishes), error: null);
     if (client == null) return (report: null, error: ErrorCodes.notConfigured);
     if (offlineMode) return (report: null, error: ErrorCodes.network);
-    String day(DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
     try {
-      final params = {'p_from': day(from), 'p_to': day(to)};
+      final params = {'p_from': _reportDay(from), 'p_to': _reportDay(to)};
       final raw = await client!.rpc('admin_sales_report', params: params);
       if (raw is Map && raw['ok'] == true) {
         final report = SalesReport.fromJson(Map<String, dynamic>.from(raw));
-        return (report: report.withDishes(await _dishSales(params)), error: null);
+        return (report: withDishes ? report.withDishes(await _dishSales(params)) : report, error: null);
       }
       return (report: null, error: ErrorCodes.failed);
     } catch (error, stackTrace) {
       reportError('admin_sales_report', error, stackTrace);
       return (report: null, error: _errorCode(error));
+    }
+  }
+
+  /// Dishes sold from [from] to [to] (Tripoli days), split at each of [breaks] inside the range
+  /// ([reportPeriods]): from the server online (admin_dish_sales_periods), from every sale saved
+  /// on this PC offline.
+  Future<({List<DishSalesPeriod>? periods, String? error})> dishSalesByPeriod(
+    DateTime from,
+    DateTime to,
+    List<DateTime> breaks,
+  ) async {
+    if (isLocal) return (periods: _localDishSalesByPeriod(reportPeriods(from, to, breaks)), error: null);
+    if (client == null) return (periods: null, error: ErrorCodes.notConfigured);
+    if (offlineMode) return (periods: null, error: ErrorCodes.network);
+    try {
+      final raw = await client!.rpc('admin_dish_sales_periods', params: {
+        'p_from': _reportDay(from),
+        'p_to': _reportDay(to),
+        'p_breaks': [for (final day in breaks) _reportDay(day)],
+      });
+      final periods = raw is Map && raw['ok'] == true ? SalesReport.periodsFromJson(raw['periods']) : null;
+      return periods == null ? (periods: null, error: ErrorCodes.failed) : (periods: periods, error: null);
+    } catch (error, stackTrace) {
+      reportError('admin_dish_sales_periods', error, stackTrace);
+      return (periods: null, error: _errorCode(error));
     }
   }
 

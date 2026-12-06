@@ -2,6 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:menu_web_v1/features/app_feature.dart';
 
 void main() {
+  test('online device roles survive feature filtering; legacy and offline devices allow both roles', () {
+    for (final role in DeviceRole.values) {
+      final config = '{"device_role":"${role.name}","features":[]}';
+      final set = FeatureSet.fromJson(config).intersect(FeatureSet.all);
+      expect(set.deviceRole, role);
+      expect(set.deviceRole.allowsOwner, role != DeviceRole.cashier);
+      expect(set.deviceRole.allowsCashier, role != DeviceRole.owner);
+    }
+    expect(FeatureSet.fromJson('{"features":[]}').deviceRole, DeviceRole.both);
+    expect(FeatureSet.fromJson('{"mode":"offline","device_role":"owner","features":[]}').deviceRole, DeviceRole.both);
+  });
+
   test('every feature has a unique key', () {
     final keys = AppFeature.values.map((f) => f.key).toSet();
     expect(keys.length, AppFeature.values.length);

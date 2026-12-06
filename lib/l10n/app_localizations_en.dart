@@ -313,6 +313,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authCashierSignInTitle => 'Cashier Sign In';
 
   @override
+  String get authOwnerDeviceSetup =>
+      'Use an owner-enabled device to set up or sign in to the owner account.';
+
+  @override
   String get authCashierSignInSubtitle =>
       'Select cashier profile and enter 4-digit PIN';
 
@@ -3168,7 +3172,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costsMaterialsHelp =>
-      'Add what you buy and what you paid. The price per unit is worked out for you.';
+      'Add what you buy, then each purchase with its date and what you paid. Each sale uses the price of its time.';
 
   @override
   String get costsAddMaterial => 'Add material';
@@ -3181,9 +3185,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costsPriceUnit => 'Price per';
-
-  @override
-  String get costsLastPurchase => 'Last purchase (optional)';
 
   @override
   String get costsPackCount => 'Packs';
@@ -3226,7 +3227,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get costsInvalidNumber => 'Enter a number above zero.';
+  String get costsInvalidNumber =>
+      'Enter a valid amount without thousands separators. Use a dot for three decimal places.';
 
   @override
   String get costsPurchaseIncomplete =>
@@ -3343,9 +3345,348 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costsPriceBasis =>
-      'Prices come from each material\'s last purchase. Other expenses such as wages and rent are not included.';
+      'Prices come from each material\'s latest purchase. Wages, rent and other costs are in the Profit report.';
 
   @override
   String get costsUnitInUse =>
-      'This material is in a recipe, so it can\'t switch between weight, volume and pieces.';
+      'This material has purchases or is in a recipe, so it can\'t switch between weight, volume and pieces.';
+
+  @override
+  String get costsTabMonthly => 'Monthly costs';
+
+  @override
+  String get costsTabReport => 'Profit report';
+
+  @override
+  String get costsEstimatedNote =>
+      'Some prices come from a purchase dated after this day.';
+
+  @override
+  String costsLastBought(String date) {
+    return 'Last bought $date';
+  }
+
+  @override
+  String costsPurchaseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count purchases',
+      one: '1 purchase',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get costsAddPurchase => 'Add purchase';
+
+  @override
+  String costsAddPurchaseOf(String name) {
+    return 'Add purchase: $name';
+  }
+
+  @override
+  String get costsEditPurchase => 'Edit purchase';
+
+  @override
+  String costsPurchasesOf(String name) {
+    return 'Purchases: $name';
+  }
+
+  @override
+  String get costsNoPurchases =>
+      'No purchases yet. Add one to give this material a price.';
+
+  @override
+  String get costsPurchaseDate => 'Bought on';
+
+  @override
+  String get costsFirstPurchase => 'First purchase (optional)';
+
+  @override
+  String get costsDeletePurchaseTitle => 'Delete purchase';
+
+  @override
+  String get costsDeletePurchaseConfirm =>
+      'Delete this purchase? Sales after it will use the purchase before it.';
+
+  @override
+  String get costsFixedHelp =>
+      'Rent, electricity, wages, your Tawla subscription and anything else you pay every month outside the till. Don\'t add what you already pay from the till: those expenses are counted below.';
+
+  @override
+  String get costsAddFixed => 'Add monthly cost';
+
+  @override
+  String get costsEditFixed => 'Edit monthly cost';
+
+  @override
+  String get costsNoFixed => 'No monthly costs yet.';
+
+  @override
+  String get costsDeleteFixedTitle => 'Delete monthly cost';
+
+  @override
+  String costsDeleteFixedConfirm(String name) {
+    return 'Delete $name? It leaves every month of the Profit report.';
+  }
+
+  @override
+  String get costsFixedKind => 'Type';
+
+  @override
+  String get costsFixedName => 'Name';
+
+  @override
+  String get costsMonthlyAmount => 'Amount each month';
+
+  @override
+  String get costsFromMonth => 'From';
+
+  @override
+  String get costsUntilMonth => 'Until';
+
+  @override
+  String get costsStillPaid => 'Still paid every month';
+
+  @override
+  String costsFixedSince(String month) {
+    return 'since $month';
+  }
+
+  @override
+  String costsFixedBetween(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String costsPerMonth(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String get costsChangeAmount => 'Change amount';
+
+  @override
+  String costsChangeAmountOf(String name) {
+    return 'Change amount: $name';
+  }
+
+  @override
+  String costsNowPaying(String amount) {
+    return 'Now: $amount a month';
+  }
+
+  @override
+  String get costsNewMonthlyAmount => 'New amount each month';
+
+  @override
+  String get costsChangeAmountNote => 'Months before keep the old amount.';
+
+  @override
+  String get costsInvalidAmount =>
+      'Enter zero or more without thousands separators. Use a dot for three decimal places.';
+
+  @override
+  String get costsEndsBeforeStart =>
+      'The last month can\'t be before the first.';
+
+  @override
+  String get costsKindRent => 'Rent';
+
+  @override
+  String get costsKindElectricity => 'Electricity';
+
+  @override
+  String get costsKindWages => 'Wages';
+
+  @override
+  String get costsKindTawla => 'Tawla subscription';
+
+  @override
+  String get costsKindOther => 'Other';
+
+  @override
+  String get costsTillExpensesTitle => 'Till expenses in the Profit report';
+
+  @override
+  String get costsTillExpensesHelp =>
+      'Only tick operating expenses. For ingredients paid from the drawer, use a separate Ingredients / Stock Purchases expense category and untick it here. The purchase still reduces drawer cash, but profit only deducts ingredients used. Leave owner withdrawals unticked.';
+
+  @override
+  String get costsSetupStockPurchases => 'Set up Stock Purchases category';
+
+  @override
+  String get costsNoExpenseTypes => 'No expense types yet.';
+
+  @override
+  String get costsReportHelp =>
+      'Sales less material costs at the price of their time, till expenses and monthly costs. Up to 12 months.';
+
+  @override
+  String get costsReportFrom => 'From';
+
+  @override
+  String get costsReportTo => 'To';
+
+  @override
+  String get costsReportRefresh => 'Refresh';
+
+  @override
+  String get costsReportFailed =>
+      'Could not load the sales for this report. Check the connection and try again.';
+
+  @override
+  String get costsReportByMonth => 'By month';
+
+  @override
+  String get costsReportByItem => 'By item';
+
+  @override
+  String get costsReportNoSales => 'No dishes sold in these months.';
+
+  @override
+  String get costsReportSales => 'Sales';
+
+  @override
+  String get costsReportMaterials => 'Materials';
+
+  @override
+  String get costsReportTillCosts => 'Till expenses';
+
+  @override
+  String get costsReportFixedCosts => 'Monthly costs';
+
+  @override
+  String get costsReportLeft => 'Left';
+
+  @override
+  String get costsReportProfitEstimate => 'Estimated profit';
+
+  @override
+  String get costsReportTotal => 'Total';
+
+  @override
+  String get costsReportMonth => 'Month';
+
+  @override
+  String get costsReportItemsSold => 'Items sold';
+
+  @override
+  String get costsReportBreakEven => 'Items to cover costs';
+
+  @override
+  String get costsReportItem => 'Item';
+
+  @override
+  String get costsReportSold => 'Sold';
+
+  @override
+  String get costsReportPriceEach => 'Price each';
+
+  @override
+  String get costsReportMaterialEach => 'Materials each';
+
+  @override
+  String get costsReportShareEach => 'Costs share each';
+
+  @override
+  String get costsReportFullCostEach => 'Full cost each';
+
+  @override
+  String get costsReportLeftEach => 'Left each';
+
+  @override
+  String get costsReportLeftTotal => 'Left in all';
+
+  @override
+  String get costsReportIncompleteRecipe =>
+      'The recipe is missing a price or an amount.';
+
+  @override
+  String costsReportCoverage(String percent) {
+    return 'Recipes with every price cover $percent of dish sales; the rest count only the materials that have a price.';
+  }
+
+  @override
+  String costsReportNoRecipe(String names) {
+    return 'No recipe: $names.';
+  }
+
+  @override
+  String costsReportIncomplete(String names) {
+    return 'Recipe missing a price or an amount: $names.';
+  }
+
+  @override
+  String costsReportEstimated(String names) {
+    return 'Bought after some sales, so the first purchase stands in before it: $names.';
+  }
+
+  @override
+  String costsReportUnshared(String amount) {
+    return '$amount of costs fell in months with no sales: in the totals, in no item\'s share.';
+  }
+
+  @override
+  String get costsReportPartMonth =>
+      'This month is not over: its monthly costs count in full.';
+
+  @override
+  String get costsReportBasis =>
+      'Uses today\'s recipes and usual amounts for every sale. An item\'s share of costs is that month\'s till expenses and monthly costs shared by each item\'s part of that month\'s sales money. Waste is not included.';
+
+  @override
+  String get costsWagesTitle => 'Wages in the Profit report';
+
+  @override
+  String get costsWagesHelp =>
+      'Choose where the Profit report takes wages from, so they are counted once. The choice applies to every month in the report range you pick. Drawer cash, receipts and the Wages ledger don\'t change.';
+
+  @override
+  String get costsWagesCategory => 'Cashier wage expense type';
+
+  @override
+  String get costsWagesCategoryGone =>
+      'This expense type was deleted. Pick the one the cashier uses for wages.';
+
+  @override
+  String get costsWagesAutomatic => 'Automatic';
+
+  @override
+  String get costsWagesAutomaticHelp =>
+      'Uses wages recorded at the cashier under this expense type. Wages rows in Monthly costs are left out of profit.';
+
+  @override
+  String get costsWagesManual => 'Manual';
+
+  @override
+  String get costsWagesManualHelp =>
+      'Uses your Wages rows in Monthly costs. This cashier expense type is left out of profit.';
+
+  @override
+  String get costsWagesPickCategory =>
+      'Pick the cashier\'s wage expense type, then Automatic or Manual. Until then the report works as before.';
+
+  @override
+  String get costsWagesNotChosen =>
+      'Not chosen yet: the report works as before.';
+
+  @override
+  String get costsWagesRange =>
+      'Applies to every month in the Profit report range.';
+
+  @override
+  String costsWagesSetByChoice(String source) {
+    return 'Set by Wages: $source';
+  }
+
+  @override
+  String costsReportWages(String source) {
+    return 'Wages: $source. This applies to every month in this range.';
+  }
+
+  @override
+  String get costsReportWagesNotChosen =>
+      'Wages: not chosen yet, so wage expenses and Wages monthly costs both count, as before. Choose Automatic or Manual in Monthly costs.';
 }
