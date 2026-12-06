@@ -17,6 +17,22 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
+  '2.9.17': {
+    'en': ReleaseNotes(
+      added: [
+        'A clearer kitchen ticket: big boxed order number, and bold "NO" and "+ ADD" lines for each dish',
+        'No printer in a kitchen? Set that kitchen to the cashier printer and it prints a small slip to hand over',
+        'Social media buttons on the guest menu now show each site in its own colors',
+      ],
+    ),
+    'ar': ReleaseNotes(
+      added: [
+        'تذكرة مطبخ أوضح: رقم الطلب كبير داخل مربع، وسطور "بدون" و"+ إضافة" بخط عريض لكل صنف',
+        'لا توجد طابعة في المطبخ؟ اختر طابعة الكاشير لذلك المطبخ وستطبع إيصالاً صغيراً يُسلَّم للمطبخ',
+        'أزرار التواصل الاجتماعي في منيو الزبائن تظهر الآن بألوان كل موقع',
+      ],
+    ),
+  },
   '2.9.16': {
     'en': ReleaseNotes(
       added: [
