@@ -2351,6 +2351,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kitchenTicketAdded => 'ADDED TO THE ORDER';
 
   @override
+  String get kitchensOnCashierPrinter =>
+      'Cashier printer (small slip to hand over)';
+
+  @override
   String kitchenChoiceNo(String name) {
     return 'NO $name';
   }

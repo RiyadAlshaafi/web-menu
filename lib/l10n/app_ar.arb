@@ -726,6 +726,7 @@
   "kitchenPrintFailedAt": "لم تُطبع تذكرة {kitchens}. تحقق من طابعتها في الإعدادات.",
   "kitchenTicketTitle": "المطبخ",
   "kitchenTicketAdded": "إضافة على الطلب",
+  "kitchensOnCashierPrinter": "طابعة الكاشير (إيصال صغير يُسلَّم للمطبخ)",
   "kitchenChoiceNo": "بدون {name}",
   "kitchenChoiceAdd": "+ إضافة {name}",
   "kitchenTestDish": "طبق تجريبي",

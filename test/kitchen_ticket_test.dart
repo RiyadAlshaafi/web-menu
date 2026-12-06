@@ -82,6 +82,28 @@ void main() {
       expect(sent.map((item) => item.printer), ['Pizza XP-80', 'Bar XP-58']);
     });
 
+    test('a kitchen set to the cashier printer prints its ticket there', () async {
+      await TillPrinters.saveReceipt('Front EPSON');
+      await TillPrinters.saveKitchenPrinter(pizzaOven.id, TillPrinters.cashierPrinter);
+      await TillPrinters.saveKitchenPrinter(bar.id, 'Bar XP-58');
+      order([line('juice', 1), line('margherita', 1)]);
+
+      final report = await TillPrinters.printNewRounds(store, 'o1', l10n);
+
+      expect(report.failed, isEmpty);
+      expect(sent.map((item) => item.printer), ['Front EPSON', 'Bar XP-58']);
+    });
+
+    test('a kitchen set to the cashier printer fails, and is named, when no cashier printer is picked', () async {
+      await TillPrinters.saveKitchenPrinter(pizzaOven.id, TillPrinters.cashierPrinter);
+      order([line('margherita', 1)]);
+
+      final report = await TillPrinters.printNewRounds(store, 'o1', l10n);
+
+      expect(report.failed, ['Pizza oven']);
+      expect(sent, isEmpty);
+    });
+
     test('a kitchen with no printer of its own uses the main kitchen printer', () async {
       await TillPrinters.saveKitchen('Main XP-80');
       await TillPrinters.saveKitchenPrinter(bar.id, 'Bar XP-58');
@@ -233,6 +255,30 @@ void main() {
       final latte = slip.indexWhere((line) => line is SlipText && line.text == '1 × Latte');
       expect(slip.sublist(burger, latte).whereType<SlipDivider>(), isNotEmpty, reason: 'a line between dishes');
     }
+  });
+
+  test('the compact slip for the cashier printer has no black bands or box, and keeps NO / + ADD', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    const choices = [
+      LineChoice(id: 'onion', nameAr: 'بصل', nameEn: 'Onion', on: false),
+      LineChoice(id: 'cheese', nameAr: 'جبنة', nameEn: 'Cheese', on: true),
+    ];
+
+    final slip = kitchenSlip(
+      l10n: l10n,
+      number: '12',
+      where: l10n.cashierTableShort('5'),
+      added: true,
+      at: DateTime.utc(2026, 12, 6, 12),
+      kitchen: 'Grill',
+      compact: true,
+      lines: [OrderLine(menuItemId: 'burger', name: 'Burger', qty: 2, unitPrice: 20, choices: choices)],
+    );
+
+    final texts = slip.whereType<SlipText>().toList();
+    expect(texts.where((line) => line.inverse || line.boxed), isEmpty);
+    expect(texts.map((line) => line.text), containsAll(['Grill', 'NO Onion', '+ ADD Cheese', l10n.kitchenTicketAdded]));
+    expect(texts.every((line) => line.size <= 18), isTrue, reason: 'smaller than the kitchen printer ticket');
   });
 
   test('no printers picked means no kitchen tickets and the receipt dialog', () async {

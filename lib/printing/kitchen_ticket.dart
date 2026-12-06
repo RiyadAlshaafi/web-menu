@@ -56,6 +56,10 @@ List<KitchenTicketGroup> splitByKitchen(CafeStore store, List<OrderLine> lines) 
 /// lost. No kitchen printer at all means no kitchen tickets; no cashier printer means receipts
 /// open the print dialog.
 class TillPrinters {
+  /// Picked for a kitchen that has no printer of its own: its tickets print as a compact slip on
+  /// this till's cashier printer, for the cashier to hand to the kitchen.
+  static const cashierPrinter = '@cashier';
+
   static const _kitchenKey = 'kitchenPrinterUrl';
   static const _kitchensKey = 'kitchenPrinterUrls';
   static const _receiptKey = 'receiptPrinterUrl';
@@ -113,9 +117,13 @@ class TillPrinters {
     await prefs.setString(_kitchensKey, jsonEncode(next));
   }
 
-  /// The printer for [kitchen]'s tickets: its own, else the main kitchen printer.
-  static String? _printerFor(Kitchen? kitchen, String? main, Map<String, String> perKitchen) =>
-      (kitchen == null ? null : perKitchen[kitchen.id]) ?? main;
+  /// The printer for [kitchen]'s tickets: its own, else the main kitchen printer. A kitchen set to
+  /// [cashierPrinter] prints a compact slip on [receipt] (null when no cashier printer is picked).
+  static ({String? url, bool compact}) _printerFor(Kitchen? kitchen, String? main, Map<String, String> perKitchen, String? receipt) {
+    final picked = (kitchen == null ? null : perKitchen[kitchen.id]) ?? main;
+    if (picked == cashierPrinter) return (url: receipt, compact: true);
+    return (url: picked, compact: false);
+  }
 
   static Future<void> saveReceipt(String? printerUrl) => _save(_receiptKey, printerUrl);
 
@@ -198,9 +206,11 @@ class TillPrinters {
     ].where((group) => group.lines.isNotEmpty).toList();
     if (groups.isEmpty) return const KitchenPrintReport(KitchenPrintResult.nothingNew);
     final takeout = shown.serviceType == 'takeout';
-    final report = await _printGroups(groups, main, perKitchen, name: 'kitchen-$orderId', ticket: (group, paperMm) {
+    final receipt = (await settings()).receipt;
+    final report = await _printGroups(groups, main, perKitchen, receipt, name: 'kitchen-$orderId', ticket: (group, paperMm, compact) {
       final rounds = {for (final line in group.lines) line.round};
       return kitchenTicketPdf(
+        compact: compact,
         l10n: l10n,
         number: shown.shiftOrderNumber == null ? '' : store.shiftTicket(shown),
         where: takeout ? l10n.serviceTakeout : l10n.cashierTableShort(shown.tableNumber),
@@ -230,8 +240,10 @@ class TillPrinters {
       splitByKitchen(store, lines),
       main,
       perKitchen,
+      (await settings()).receipt,
       name: 'kitchen-${payment.id}',
-      ticket: (group, paperMm) => kitchenTicketPdf(
+      ticket: (group, paperMm, compact) => kitchenTicketPdf(
+        compact: compact,
         l10n: l10n,
         number: payment.shiftOrderNumber == null ? '' : store.orderNumber(payment.shiftOrderNumber),
         where: l10n.serviceTakeout,
@@ -248,19 +260,24 @@ class TillPrinters {
   static Future<KitchenPrintReport> _printGroups(
     List<KitchenTicketGroup> groups,
     String? main,
-    Map<String, String> perKitchen, {
+    Map<String, String> perKitchen,
+    String? receipt, {
     required String name,
-    required Future<Uint8List> Function(KitchenTicketGroup group, int paperMm) ticket,
+    required Future<Uint8List> Function(KitchenTicketGroup group, int paperMm, bool compact) ticket,
     void Function(KitchenTicketGroup group)? onPrinted,
   }) async {
     final failed = <String>[];
     var worst = KitchenPrintResult.printed;
     for (final group in groups) {
-      final result = await send(
-        _printerFor(group.kitchen, main, perKitchen),
-        name: group.kitchen == null ? name : '$name-${group.kitchen!.id}',
-        build: (paperMm) => ticket(group, paperMm),
-      );
+      final printer = _printerFor(group.kitchen, main, perKitchen, receipt);
+      final url = printer.url;
+      final result = url == null || url.isEmpty
+          ? KitchenPrintResult.noPrinter
+          : await send(
+              url,
+              name: group.kitchen == null ? name : '$name-${group.kitchen!.id}',
+              build: (paperMm) => ticket(group, paperMm, printer.compact),
+            );
       if (result == KitchenPrintResult.printed) {
         onPrinted?.call(group);
       } else {
@@ -272,11 +289,13 @@ class TillPrinters {
   }
 
   /// A sample ticket, to check the printer from Settings.
-  static Future<KitchenPrintResult> printTest(String? printerUrl, AppLocalizations l10n) {
+  static Future<KitchenPrintResult> printTest(String? printerUrl, AppLocalizations l10n) async {
+    final compact = printerUrl == cashierPrinter;
     return send(
-      printerUrl,
+      compact ? (await settings()).receipt : printerUrl,
       name: 'kitchen-test',
       build: (paperMm) => kitchenTicketPdf(
+        compact: compact,
         paperMm: paperMm,
         l10n: l10n,
         number: '1',
@@ -308,7 +327,9 @@ class TillPrinters {
 
 /// One kitchen ticket as slip lines: the kitchen on a black band, the order number in a box, table
 /// or takeout, then each dish with how many and its choices: removed ingredients first as bold
-/// "NO …", then toppings as bold "+ ADD …". Dashed lines part the dishes. No prices.
+/// "NO …", then toppings as bold "+ ADD …". Dashed lines part the dishes. No prices. [compact] is
+/// the shorter slip the cashier printer prints for a kitchen with no printer: no black bands or
+/// box and smaller text, with the same lines.
 List<SlipLine> kitchenSlip({
   required AppLocalizations l10n,
   required String number,
@@ -317,8 +338,10 @@ List<SlipLine> kitchenSlip({
   required DateTime at,
   required List<OrderLine> lines,
   String? kitchen,
-}) =>
-    [
+  bool compact = false,
+}) {
+  if (compact) return _compactKitchenSlip(l10n: l10n, number: number, where: where, added: added, at: at, lines: lines, kitchen: kitchen);
+  return [
       SlipText(
         kitchen != null && kitchen.isNotEmpty ? kitchen : l10n.kitchenTicketTitle,
         center: true,
@@ -346,6 +369,34 @@ List<SlipLine> kitchenSlip({
       ],
       const SlipDivider(),
     ];
+}
+
+/// The compact slip, see [kitchenSlip].
+List<SlipLine> _compactKitchenSlip({
+  required AppLocalizations l10n,
+  required String number,
+  required String where,
+  required bool added,
+  required DateTime at,
+  required List<OrderLine> lines,
+  String? kitchen,
+}) =>
+    [
+      SlipText(kitchen != null && kitchen.isNotEmpty ? kitchen : l10n.kitchenTicketTitle, center: true, size: 12, bold: true),
+      if (number.isNotEmpty) SlipText(l10n.cashierOrderNumber(number), center: true, size: 18, bold: true),
+      SlipText('$where · ${formatTripoliDateTime(at)}', center: true, size: 9),
+      if (added) SlipText(l10n.kitchenTicketAdded, center: true, size: 10, bold: true),
+      const SlipDivider(),
+      for (final (index, line) in lines.indexed) ...[
+        if (index > 0) const SlipDivider(dashed: true),
+        SlipText('${line.qty} × ${line.name}', size: 12, bold: true),
+        for (final choice in line.choices.where((choice) => !choice.on))
+          SlipText(l10n.kitchenChoiceNo(choice.displayName(l10n.localeName)), size: 10, bold: true, indent: true),
+        for (final choice in line.choices.where((choice) => choice.on))
+          SlipText(l10n.kitchenChoiceAdd(choice.displayName(l10n.localeName)), size: 10, bold: true, indent: true),
+      ],
+      const SlipDivider(),
+    ];
 
 /// One kitchen ticket on a roll [paperMm] wide; see [kitchenSlip].
 Future<Uint8List> kitchenTicketPdf({
@@ -356,9 +407,10 @@ Future<Uint8List> kitchenTicketPdf({
   required DateTime at,
   required List<OrderLine> lines,
   String? kitchen,
+  bool compact = false,
   int paperMm = defaultPaperMm,
 }) =>
     slipPdf(
-      kitchenSlip(l10n: l10n, number: number, where: where, added: added, at: at, lines: lines, kitchen: kitchen),
+      kitchenSlip(l10n: l10n, number: number, where: where, added: added, at: at, lines: lines, kitchen: kitchen, compact: compact),
       paperMm: paperMm,
     );

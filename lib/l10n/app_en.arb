@@ -1103,6 +1103,7 @@
   "@kitchenPrintFailedAt": {"placeholders": {"kitchens": {"type": "String"}}},
   "kitchenTicketTitle": "KITCHEN",
   "kitchenTicketAdded": "ADDED TO THE ORDER",
+  "kitchensOnCashierPrinter": "Cashier printer (small slip to hand over)",
   "kitchenChoiceNo": "NO {name}",
   "@kitchenChoiceNo": {"placeholders": {"name": {"type": "String"}}},
   "kitchenChoiceAdd": "+ ADD {name}",

@@ -98,6 +98,7 @@ class _PrintersKitchensCardState extends State<PrintersKitchensCard> {
 
   String _printerName(String? url) {
     if (url == null) return context.l10n.printersKitchenNone;
+    if (url == TillPrinters.cashierPrinter) return context.l10n.kitchensOnCashierPrinter;
     return printers.where((printer) => printer.url == url).firstOrNull?.name ?? context.l10n.printersMissing(url);
   }
 
@@ -348,7 +349,10 @@ class _KitchenDialogState extends State<_KitchenDialog> {
   Widget build(BuildContext context) {
     final store = widget.store;
     final printers = widget.printers;
-    final missing = printer != null && printers != null && !printers.any((item) => item.url == printer);
+    final missing = printer != null &&
+        printer != TillPrinters.cashierPrinter &&
+        printers != null &&
+        !printers.any((item) => item.url == printer);
     final valid = name.text.trim().isNotEmpty;
     return AlertDialog(
       title: Text(widget.kitchen == null ? context.l10n.kitchensAddTitle : context.l10n.kitchensEditTitle),
@@ -391,6 +395,10 @@ class _KitchenDialogState extends State<_KitchenDialog> {
                     isExpanded: true,
                     items: [
                       DropdownMenuItem(value: null, child: Text(context.l10n.printersKitchenNone)),
+                      DropdownMenuItem(
+                        value: TillPrinters.cashierPrinter,
+                        child: Text(context.l10n.kitchensOnCashierPrinter, overflow: TextOverflow.ellipsis),
+                      ),
                       for (final item in printers) DropdownMenuItem(value: item.url, child: Text(item.name, overflow: TextOverflow.ellipsis)),
                       if (missing) DropdownMenuItem(value: printer, child: Text(context.l10n.printersMissing(printer!), overflow: TextOverflow.ellipsis)),
                     ],

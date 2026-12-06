@@ -4196,6 +4196,12 @@ abstract class AppLocalizations {
   /// **'ADDED TO THE ORDER'**
   String get kitchenTicketAdded;
 
+  /// No description provided for @kitchensOnCashierPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier printer (small slip to hand over)'**
+  String get kitchensOnCashierPrinter;
+
   /// No description provided for @kitchenChoiceNo.
   ///
   /// In en, this message translates to:
