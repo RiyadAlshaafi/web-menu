@@ -6,7 +6,7 @@ import { useGuest } from "./guest-provider";
 import { Icon } from "./icons";
 
 // The cafe's contact details on the Contact page: one card of call / WhatsApp / map rows, then a
-// row of round social buttons. Drawn in the cafe's own colors so it fits every theme. Links arrive
+// row of round social buttons in each site's brand colors. The card uses the cafe's own colors. Links arrive
 // already checked by the server (lib/contact.ts), so they are used as they come.
 
 const SITE_NAMES: Record<SocialKind, string> = {
@@ -14,6 +14,17 @@ const SITE_NAMES: Record<SocialKind, string> = {
   facebook: "Facebook",
   tiktok: "TikTok",
   snapchat: "Snapchat",
+};
+
+// Each site's own brand colors, so guests recognise the button at a glance in every theme.
+const SITE_COLORS: Record<SocialKind, { background: string; color: string }> = {
+  instagram: {
+    background: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
+    color: "#ffffff",
+  },
+  facebook: { background: "#1877f2", color: "#ffffff" },
+  tiktok: { background: "#000000", color: "#ffffff" },
+  snapchat: { background: "#fffc00", color: "#000000" },
 };
 
 export function CafeContactSection({ contact }: { contact: CafeContact | undefined }) {
@@ -69,7 +80,8 @@ export function CafeContactSection({ contact }: { contact: CafeContact | undefin
                   href={social.href}
                   {...external(social.href)}
                   aria-label={text("guestSocialOn", { cafe: menu.cafe.name, site: SITE_NAMES[social.kind] })}
-                  className="grid size-11 place-items-center rounded-full border border-border bg-dish-card text-brand-ink transition-transform active:scale-95"
+                  className="grid size-11 place-items-center rounded-full shadow-sm transition-transform active:scale-95"
+                  style={SITE_COLORS[social.kind]}
                 >
                   <SocialGlyph kind={social.kind} />
                 </a>
