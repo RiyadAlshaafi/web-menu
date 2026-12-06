@@ -17,7 +17,7 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
-  '2.9.15': {
+  '2.9.16': {
     'en': ReleaseNotes(
       added: [
         'Materials & Costs for the owner: add materials and purchases, set each dish recipe and see what it costs to make',
@@ -319,8 +319,9 @@ class _WhatsNewGateState extends State<WhatsNewGate> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted)
+      if (mounted) {
         showWhatsNewOnce(context, widget.audience, updated: widget.updated);
+      }
     });
   }
 

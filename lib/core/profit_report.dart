@@ -75,8 +75,9 @@ class CostFixedCost {
     String newId,
   ) {
     final from = monthOf(month);
-    if (!from.isAfter(monthOf(cost.startsOn)))
+    if (!from.isAfter(monthOf(cost.startsOn))) {
       return [cost.copyWith(monthlyAmount: amount)];
+    }
     return [
       cost.copyWith(endsOn: () => DateTime(from.year, from.month - 1)),
       cost.copyWith(id: newId, monthlyAmount: amount, startsOn: from),
@@ -165,8 +166,9 @@ bool profitCountsExpense(
   Set<String> excluded,
   CostWageChoice? wages,
 ) {
-  if (wages != null && wages.isCashierWages(group))
+  if (wages != null && wages.isCashierWages(group)) {
     return wages.source == CostWageSource.automatic;
+  }
   return !excluded.contains(group.typeKey);
 }
 
@@ -415,8 +417,9 @@ ProfitReport buildProfitReport({
     final totalsOf = overheadByMonth[month];
     if (totalsOf == null || totalsOf.itemsSold == 0) return 0;
     final money = dishSalesByMonth[month] ?? 0;
-    if (money > 0)
+    if (money > 0) {
       return totalsOf.overhead * (salesByDishMonth[key]?[month] ?? 0) / money;
+    }
     return totalsOf.overhead *
         (soldByDishMonth[key]?[month] ?? 0) /
         totalsOf.itemsSold;
