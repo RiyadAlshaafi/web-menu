@@ -107,6 +107,30 @@ describe("MenuScreen", () => {
     expect(wrapper.dataset.mode).toBe("light");
   });
 
+  it("opens dark on a phone set to dark until the guest picks a mode", async () => {
+    mockApi(() => ok(tabEmpty));
+    const darkPhone = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-color-scheme: dark"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    document.cookie = "tawla-theme=; max-age=0; path=/";
+    try {
+      const view = await renderGuest(<MenuScreen />, { followSystem: true });
+      const wrapper = view.container.firstElementChild as HTMLElement;
+      await waitFor(() => expect(wrapper.dataset.mode).toBe("dark"));
+      fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Light mode" }));
+      expect(wrapper.dataset.mode).toBe("light");
+      expect(document.cookie).toContain("tawla-theme=light");
+    } finally {
+      darkPhone.mockRestore();
+    }
+  });
+
   it("offers the other language in the top bar", async () => {
     mockApi(() => ok(tabEmpty));
     await renderGuest(<MenuScreen />);

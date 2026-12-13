@@ -151,6 +151,7 @@ export async function renderGuest(
     path = `/t/${SLUG}`,
     layout = "list",
     contact,
+    followSystem,
   }: {
     status?: GuestStatus | null;
     tab?: Tab | null;
@@ -158,13 +159,14 @@ export async function renderGuest(
     path?: string;
     layout?: "list" | "grid";
     contact?: Menu["cafe"]["contact"];
+    followSystem?: boolean;
   } = {},
 ) {
   const { render } = await import("@testing-library/react");
   const { GuestProvider } = await import("@/components/guest-provider");
   nav.path = path;
   return render(
-    <GuestProvider slug={SLUG} lang={lang} initialMenu={{ ...menu(), cafe: { ...menu().cafe, menuLayout: layout, contact } }} initialStatus={status} initialTab={tab}>
+    <GuestProvider slug={SLUG} lang={lang} initialMenu={{ ...menu(), cafe: { ...menu().cafe, menuLayout: layout, contact } }} initialStatus={status} initialTab={tab} followSystem={followSystem}>
       {ui}
     </GuestProvider>,
   );

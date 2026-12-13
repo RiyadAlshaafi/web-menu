@@ -86,6 +86,7 @@ export function GuestProvider({
   initialStatus,
   initialTab,
   initialMode = "light",
+  followSystem = false,
   children,
 }: {
   slug: string;
@@ -94,9 +95,22 @@ export function GuestProvider({
   initialStatus: GuestStatus | null;
   initialTab: Tab | null;
   initialMode?: Mode;
+  /** No saved choice yet: follow the phone's light / dark setting, also when it changes. */
+  followSystem?: boolean;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
+  const [following, setFollowing] = useState(followSystem);
+
+  // Until the guest taps the switch, match the phone (the server only knows it on Chromium).
+  useEffect(() => {
+    if (!following || typeof window.matchMedia !== "function") return;
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => setMode(dark.matches ? "dark" : "light");
+    follow();
+    dark.addEventListener("change", follow);
+    return () => dark.removeEventListener("change", follow);
+  }, [following]);
   const [menu, setMenu] = useState(initialMenu);
   const [status, setStatus] = useState<GuestStatus | null>(initialStatus);
   const [tab, setTab] = useState<Tab | null>(initialTab);
@@ -420,6 +434,7 @@ export function GuestProvider({
   }, [fail, refreshTab, slug]);
 
   const toggleMode = useCallback(() => {
+    setFollowing(false);
     setMode((current) => {
       const next = current === "dark" ? "light" : "dark";
       document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;

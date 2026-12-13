@@ -13,6 +13,18 @@ export function parseMode(value: string | null | undefined): Mode {
   return value === "dark" ? "dark" : "light";
 }
 
+/** Header a Chromium phone sends with its light / dark setting (after Accept-CH asks for it). */
+export const COLOR_SCHEME_HINT = "sec-ch-prefers-color-scheme";
+
+/**
+ * The first mode: the guest's own saved choice, else the phone's setting from [hint] (`"dark"`,
+ * quotes and all, or missing). With no saved choice the page keeps following the phone.
+ */
+export function initialMode(saved: string | null | undefined, hint: string | null | undefined): { mode: Mode; followSystem: boolean } {
+  if (saved === "light" || saved === "dark") return { mode: saved, followSystem: false };
+  return { mode: hint?.replace(/"/g, "").trim() === "dark" ? "dark" : "light", followSystem: true };
+}
+
 const DARK = {
   page: "#121110",
   card: "#1E1C1A",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { brand, contrastRatio } from "@/lib/color";
-import { darkBrand, parseMode, themeStyle } from "@/lib/theme";
+import { darkBrand, initialMode, parseMode, themeStyle } from "@/lib/theme";
 
 describe("guest theme", () => {
   it("reads only 'dark' as dark; anything else is the cafe's light colors", () => {
@@ -8,6 +8,14 @@ describe("guest theme", () => {
     expect(parseMode("light")).toBe("light");
     expect(parseMode(undefined)).toBe("light");
     expect(parseMode("<script>")).toBe("light");
+  });
+
+  it("uses the guest's own choice first, else the phone's light or dark setting", () => {
+    expect(initialMode("light", "dark")).toEqual({ mode: "light", followSystem: false });
+    expect(initialMode("dark", undefined)).toEqual({ mode: "dark", followSystem: false });
+    expect(initialMode(undefined, "dark")).toEqual({ mode: "dark", followSystem: true });
+    expect(initialMode(undefined, undefined)).toEqual({ mode: "light", followSystem: true });
+    expect(initialMode("junk", "dark")).toEqual({ mode: "dark", followSystem: true });
   });
 
   it("keeps the cafe's header and button, and lightens button text until it reads on dark", () => {
