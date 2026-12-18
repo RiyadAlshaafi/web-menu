@@ -62,6 +62,7 @@ jobs:
         with:
           name: CafePOS-windows
           path: CafePOS-windows.zip
+          retention-days: 7
 
       - uses: softprops/action-gh-release@v2
         with:
