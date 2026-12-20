@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menu_web_v1/features/app_feature.dart';
 
@@ -170,6 +172,7 @@ void main() {
       AppFeature.takeoutLayout,
       AppFeature.receiptEditor,
       AppFeature.costCalculator,
+      AppFeature.materialStock,
       AppFeature.presto,
     ]);
     expect(AppFeature.offeredIn(InstallMode.online), AppFeature.values);
@@ -256,6 +259,44 @@ void main() {
         '{"mode": "offline", "features": [], "server": 2, "server_url": "$url", "server_key": "$key"}',
       );
       expect(set.server, isNull);
+    });
+  });
+
+  group('the Windows setup lists the same features as the app', () {
+    final iss = File('windows/installer/cafe_pos.iss').readAsStringSync();
+    Set<String> keysIn(String text) => {for (final m in RegExp(r"'([a-z_]+)'").allMatches(text)) m.group(1)!};
+    String block(String start, String end) {
+      final from = iss.indexOf(start);
+      expect(from, isNot(-1), reason: start);
+      return iss.substring(from, iss.indexOf(end, from));
+    }
+
+    test('every optional feature has a checkbox, and the count matches', () {
+      final listed = [for (final m in RegExp(r"FeatureKeys\[\d+\] := '([a-z_]+)'").allMatches(iss)) m.group(1)!];
+      final optional = {for (final f in AppFeature.values) if (!f.standard) f.key};
+      expect(listed.toSet(), optional);
+      expect(iss, contains('FeatureCount = ${listed.length};'));
+    });
+
+    test('added-later, offline and needs-another-feature match', () {
+      final addedLater = keysIn(block('function AddedLater', 'end;'));
+      expect(addedLater, {for (final f in AppFeature.values) if (f.addedLater) f.key});
+      final onlineOnly = keysIn(block('function WorksOffline', 'end;'));
+      expect(onlineOnly, {for (final f in AppFeature.values) if (!f.worksOffline && !f.standard) f.key});
+      final required = {
+        for (final m in RegExp(r"'([a-z_]+)': Result := '([a-z_]+)';").allMatches(block('function RequiredKey', 'end;')))
+          m.group(1)!: m.group(2)!,
+      };
+      expect(required, {for (final f in AppFeature.values) if (f.requires case final needed?) f.key: needed.key});
+    });
+
+    test('material stock needs the Cost Calculator', () {
+      final costsOnly = FeatureSet.fromKeys(const ['cost_calculator']);
+      expect(costsOnly.allows(AppFeature.materialStock), isFalse);
+      expect(FeatureSet.fromKeys(const ['material_stock']).allows(AppFeature.materialStock), isFalse);
+      for (final mode in InstallMode.values) {
+        expect(FeatureSet.fromKeys(const ['cost_calculator', 'material_stock'], mode: mode).allows(AppFeature.materialStock), isTrue);
+      }
     });
   });
 }

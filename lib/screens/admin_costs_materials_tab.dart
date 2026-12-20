@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/cost_calc.dart';
 import '../core/money.dart';
+import '../features/app_feature.dart';
 import '../l10n/l10n_ext.dart';
 import '../state/cafe_store.dart';
 import '../theme/cafe_theme.dart';
@@ -99,6 +100,7 @@ class _MaterialRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final stockOn = context.watch<CafeStore>().allows(AppFeature.materialStock);
     final price = view.prices.priceOn(material, view.today);
     final purchases = view.prices.purchasesOf(material.id);
     final last = purchases.firstOrNull;
@@ -114,6 +116,7 @@ class _MaterialRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(material.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: CafeColors.ink)),
+                  if (stockOn) ...[
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 8,
@@ -131,6 +134,7 @@ class _MaterialRow extends StatelessWidget {
                         Text(l10n.costsLossShort(formatCostNumber(material.lossPercent)), style: const TextStyle(color: TawlaTokens.muted, fontSize: 13)),
                     ],
                   ),
+                  ],
                   if (last != null) ...[
                     const SizedBox(height: 2),
                     Text(
@@ -150,6 +154,7 @@ class _MaterialRow extends StatelessWidget {
                 l10n.costsPerUnit(money.format(price.unitPrice), costUnitLabel(context, material.priceUnit)),
                 style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink),
               ),
+            if (stockOn) ...[
             IconButton(
               tooltip: l10n.costsCountStock,
               onPressed: () => showCostCountDialog(context, view: view, material: material),
@@ -160,6 +165,7 @@ class _MaterialRow extends StatelessWidget {
               onPressed: () => showCostMovesDialog(context, view: view, material: material),
               icon: const Icon(Icons.history),
             ),
+            ],
             IconButton(
               tooltip: l10n.costsAddPurchase,
               onPressed: () => showCostPurchaseDialog(context, view: view, material: material),

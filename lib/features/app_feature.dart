@@ -70,6 +70,9 @@ enum AppFeature {
   receiptEditor('receipt_editor', worksOffline: true, addedLater: true),
   /// Owner-only Materials & Costs: material prices from purchases and each dish's material cost.
   costCalculator('cost_calculator', worksOffline: true, addedLater: true),
+  /// Material stock in Stock & Costs: each material's amount left, counts and the loss %. Off,
+  /// the Materials tab shows prices only and no material is counted.
+  materialStock('material_stock', worksOffline: true, addedLater: true),
   /// Presto (the delivery app): its own takeout section with Presto prices; Presto's cut is set in
   /// Settings and shown in the reports. Its sales stay out of the cash drawer.
   presto('presto', worksOffline: true, addedLater: true);
@@ -97,6 +100,7 @@ enum AppFeature {
         serviceCharge => tables,
         locationCheck => qrOrdering,
         menuDesign => qrOrdering,
+        materialStock => costCalculator,
         _ => null,
       };
 

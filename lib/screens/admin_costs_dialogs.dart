@@ -5,6 +5,7 @@ import '../core/cost_calc.dart';
 import '../core/material_stock.dart' show maxStockAmount;
 import '../core/money.dart';
 import '../data/cost_repository.dart';
+import '../features/app_feature.dart';
 import '../l10n/l10n_ext.dart';
 import '../state/cafe_store.dart';
 import '../theme/cafe_theme.dart';
@@ -268,6 +269,7 @@ class _MaterialDialogState extends State<_MaterialDialog> {
                   ),
                 ],
               ),
+              if (context.watch<CafeStore>().allows(AppFeature.materialStock)) ...[
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -296,6 +298,7 @@ class _MaterialDialogState extends State<_MaterialDialog> {
               ),
               const SizedBox(height: 6),
               Text(l10n.costsLossHelp, style: const TextStyle(color: TawlaTokens.muted, fontSize: 13)),
+              ],
               if (adding) ...[
                 const SizedBox(height: 12),
                 Text(l10n.costsFirstPurchase, style: const TextStyle(fontWeight: FontWeight.w700)),

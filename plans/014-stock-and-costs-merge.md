@@ -100,6 +100,13 @@ working (spills, test shots, trimming). The Stock page and Materials & Costs bec
 - `suggestLossPercent` in `lib/core/material_stock.dart`: from two or more counts with sales between them.
 - English and Arabic strings; widget tests in `test/admin_costs_screen_test.dart`. Not tried in the running app yet.
 
+## Step 4 as built (feature entry)
+
+- `AppFeature.materialStock` (`material_stock`, works offline, added later, needs the Cost Calculator). Off, the Materials tab and material dialog show prices only; a hidden loss % is kept.
+- Windows setup: a "Material stock" box among the big features, after the Cost Calculator, needing it (`FeatureCount` 20, `BigCount` 10).
+- `test/app_feature_test.dart` now checks the setup's feature list, added-later list, online-only list and needs-another-feature list against `AppFeature`.
+- Release notes for the next version are not written yet (add with the release).
+
 ## Not in this step
 
 - Per dish choice recipes (large vs small), refunds giving materials back, dated recipes,

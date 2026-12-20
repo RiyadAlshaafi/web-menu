@@ -6,6 +6,7 @@ import 'package:menu_web_v1/core/profit_report.dart';
 import 'package:menu_web_v1/core/sales_report.dart';
 import 'package:menu_web_v1/data/app_database.dart';
 import 'package:menu_web_v1/data/cost_repository.dart';
+import 'package:menu_web_v1/features/app_feature.dart';
 import 'package:menu_web_v1/data/profit_sales_source.dart';
 import 'package:menu_web_v1/l10n/app_localizations.dart';
 import 'package:menu_web_v1/models/models.dart';
@@ -651,6 +652,23 @@ void main() {
       await tester.tap(find.text(en.costsLossUse));
       await tester.pumpAndSettle();
       expect(repo.material('beans').lossPercent, 15);
+    });
+
+    testWidgets('with material stock off the Materials tab shows prices only', (tester) async {
+      final repo = _FakeCosts([counted], const []);
+      final store = _store('en')..features = FeatureSet.fromKeys(const ['cost_calculator', 'stock']);
+      await pumpAdminScreen(tester, _screen(repo), store);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsStockLeft('0.4 kg')), findsNothing);
+      expect(find.byTooltip(en.costsCountStock), findsNothing);
+      await tester.tap(find.byTooltip(en.commonEdit));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsLossPercent), findsNothing);
+      await tester.tap(find.text(en.costsSave));
+      await tester.pumpAndSettle();
+      expect(repo.material('beans').lossPercent, 5, reason: 'a hidden loss % is kept');
     });
 
     testWidgets('the Dishes tab holds dish stock and can open first', (tester) async {
