@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/cost_calc.dart';
+import '../core/material_stock.dart';
 import '../core/profit_report.dart';
 import '../core/report_error.dart';
 import '../core/sales_report.dart' show tripoliDay;
@@ -54,6 +55,13 @@ abstract interface class CostRepository {
   Future<String?> saveFixedCosts(List<CostFixedCost> costs);
   Future<String?> deleteFixedCost(String id);
   Future<String?> saveSettings(CostSettings settings);
+
+  /// The owner counted [counted] of a material (in its unit): stock becomes that amount and the
+  /// difference from what the app expected is kept. Null stops tracking the material's stock.
+  Future<CostCountResult> countStock(String materialId, double? counted);
+
+  /// The material's latest stock changes, newest first.
+  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId);
 }
 
 /// Rows in the server's shape, used by both stores.
@@ -66,12 +74,52 @@ abstract final class CostRows {
     return parsed == null ? null : costDay(parsed);
   }
 
-  static Map<String, dynamic> material(CostMaterial material, String? cafeId) => {
+  /// The stock amount is never sent: only purchases, sales and counts change it. [withStock]
+  /// false leaves out the loss % and low mark too, for a server without material stock yet.
+  static Map<String, dynamic> material(CostMaterial material, String? cafeId, {bool withStock = true}) => {
     'id': material.id,
     'restaurant_id': ?cafeId,
     'name': material.name.trim(),
     'price_unit': material.priceUnit.key,
+    if (withStock) 'loss_percent': material.lossPercent,
+    if (withStock) 'low_at': material.lowAt,
   };
+
+  static Map<String, dynamic> move(CostStockMove move) => {
+    'id': move.id,
+    'material_id': move.materialId,
+    'kind': move.kind.key,
+    'change': move.change,
+    'stock_after': move.stockAfter,
+    'order_line_id': move.orderLineId,
+    'purchase_id': move.purchaseId,
+    'expected': move.expected,
+    'counted': move.counted,
+    'created_at': move.createdAt.toUtc().toIso8601String(),
+  };
+
+  static CostStockMove? toMove(Map<String, dynamic> row) {
+    final kind = CostStockMoveKind.fromKey(row['kind']);
+    final change = _num(row['change']);
+    final at = row['created_at'] is String ? DateTime.tryParse(row['created_at'] as String) : null;
+    if (kind == null || change == null || at == null) return null;
+    return CostStockMove(
+      id: row['id'] as String,
+      materialId: row['material_id'] as String,
+      kind: kind,
+      change: change,
+      createdAt: at,
+      stockAfter: _num(row['stock_after']),
+      orderLineId: row['order_line_id'] as String?,
+      purchaseId: row['purchase_id'] as String?,
+      expected: _num(row['expected']),
+      counted: _num(row['counted']),
+    );
+  }
+
+  /// Newest first.
+  static List<CostStockMove> moves(Iterable<Map<String, dynamic>> rows) =>
+      List.unmodifiable([for (final row in rows) ?toMove(row)]..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
 
   static Map<String, dynamic> line(CostRecipeLine line, String? cafeId) => {
     'id': line.id,
@@ -120,7 +168,14 @@ abstract final class CostRows {
   static CostMaterial? toMaterial(Map<String, dynamic> row) {
     final unit = CostUnit.fromKey(row['price_unit'] as String?);
     if (unit == null) return null;
-    return CostMaterial(id: row['id'] as String, name: (row['name'] as String?) ?? '', priceUnit: unit);
+    return CostMaterial(
+      id: row['id'] as String,
+      name: (row['name'] as String?) ?? '',
+      priceUnit: unit,
+      stockQty: _num(row['stock_qty']),
+      lossPercent: _num(row['loss_percent']) ?? 0,
+      lowAt: _num(row['low_at']),
+    );
   }
 
   static CostRecipeLine? toLine(Map<String, dynamic> row) {
@@ -208,6 +263,9 @@ class OnlineCostRepository implements CostRepository {
 
   final AppDatabase _db;
 
+  /// Whether the server's materials have the loss % and low mark (20261220120000_material_stock).
+  bool _stockColumns = false;
+
   @override
   Future<CostData> load() async {
     final client = _db.client;
@@ -223,8 +281,10 @@ class OnlineCostRepository implements CostRepository {
       ]);
       Iterable<Map<String, dynamic>> rows(Object? list) => (list as List).map((row) => Map<String, dynamic>.from(row as Map));
       final settings = results[4];
+      final materialRows = rows(results[0]).toList();
+      if (materialRows.any((row) => row.containsKey('loss_percent'))) _stockColumns = true;
       return (
-        materials: CostRows.materials(rows(results[0])),
+        materials: CostRows.materials(materialRows),
         lines: CostRows.lines(rows(results[1])),
         purchases: CostRows.purchases(rows(results[2])),
         fixedCosts: CostRows.fixedCosts(rows(results[3])),
@@ -238,8 +298,15 @@ class OnlineCostRepository implements CostRepository {
   }
 
   @override
-  Future<String?> saveMaterial(CostMaterial material) =>
-      _write('save material', (client, cafe) => client.from('cost_materials').upsert(CostRows.material(material, cafe)), units: true);
+  Future<String?> saveMaterial(CostMaterial material) {
+    // A server without material stock yet still saves a material with no loss % or low mark.
+    final withStock = _stockColumns || material.lossPercent != 0 || material.lowAt != null;
+    return _write(
+      'save material',
+      (client, cafe) => client.from('cost_materials').upsert(CostRows.material(material, cafe, withStock: withStock)),
+      units: true,
+    );
+  }
 
   @override
   Future<String?> deleteMaterial(String id) =>
@@ -275,6 +342,41 @@ class OnlineCostRepository implements CostRepository {
   Future<String?> saveSettings(CostSettings settings) =>
       _write('save cost settings', (client, cafe) => client.from('cost_settings').upsert(CostRows.settings(settings, cafe)));
 
+  @override
+  Future<CostCountResult> countStock(String materialId, double? counted) async {
+    final client = _db.client;
+    if (client == null || _db.restaurantId == null) return (expected: null, difference: null, error: ErrorCodes.notConfigured);
+    try {
+      final result = await client.rpc('count_material_stock', params: {'p_material_id': materialId, 'p_counted': counted});
+      final row = result is Map ? Map<String, dynamic>.from(result) : const <String, dynamic>{};
+      if (row['ok'] != true) return (expected: null, difference: null, error: ErrorCodes.failed);
+      return (expected: CostRows._num(row['expected']), difference: CostRows._num(row['difference']), error: null);
+    } catch (error, stack) {
+      reportError('count material stock', error, stack);
+      return (expected: null, difference: null, error: _code(error));
+    }
+  }
+
+  @override
+  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId) async {
+    final client = _db.client;
+    final cafe = _db.restaurantId;
+    if (client == null || cafe == null) return (moves: const <CostStockMove>[], error: ErrorCodes.notConfigured);
+    try {
+      final rows = await client
+          .from('cost_stock_moves')
+          .select()
+          .eq('restaurant_id', cafe)
+          .eq('material_id', materialId)
+          .order('created_at', ascending: false)
+          .limit(LocalCostRepository.movesShown);
+      return (moves: CostRows.moves(rows.map((row) => Map<String, dynamic>.from(row))), error: null);
+    } catch (error, stack) {
+      reportError('load stock moves', error, stack);
+      return (moves: const <CostStockMove>[], error: _code(error));
+    }
+  }
+
   Future<String?> _write(String what, Future<void> Function(SupabaseClient client, String cafe) run, {bool units = false}) async {
     final client = _db.client;
     final cafe = _db.restaurantId;
@@ -297,10 +399,23 @@ class OnlineCostRepository implements CostRepository {
 
 /// Offline: the same rules as the server's tables and triggers, checked here.
 class LocalCostRepository implements CostRepository {
-  LocalCostRepository(this._db, {DateTime Function()? today}) : _today = today ?? (() => tripoliDay(DateTime.now()));
+  LocalCostRepository(this._db, {DateTime Function()? today, DateTime Function()? now})
+      : _today = today ?? (() => tripoliDay(DateTime.now())),
+        _now = now ?? (() => DateTime.now().toUtc());
 
   final AppDatabase _db;
   final DateTime Function() _today;
+  final DateTime Function() _now;
+
+  /// How many stock changes a material's history shows.
+  static const movesShown = 200;
+
+  /// Kept on a purchase row: what it added to the stock, and when it first did.
+  static const _addedKey = 'stock_added';
+  static const _addedAtKey = 'stock_added_at';
+
+  /// Kept on a material row: when the owner last counted it.
+  static const _countedAtKey = 'stock_counted_at';
 
   static const _oldPurchaseKeys = ['pack_count', 'pack_size', 'pack_unit', 'total_paid'];
 
@@ -366,7 +481,22 @@ class LocalCostRepository implements CostRepository {
     final used =
         rows.lines.any((row) => row['material_id'] == material.id) || rows.purchases.any((row) => row['material_id'] == material.id);
     if (before != null && used && !before.priceUnit.canConvertTo(material.priceUnit)) return CostRepository.unitInUse;
-    _replace(rows.materials, CostRows.material(material, null));
+    final low = material.lowAt;
+    final badStock = !material.lossPercent.isFinite ||
+        material.lossPercent < 0 ||
+        material.lossPercent > 100 ||
+        (low != null && (!low.isFinite || low < 0 || low > maxStockAmount));
+    if (badStock) return ErrorCodes.failed;
+    // The stock amount stays as it is (only purchases, sales and counts change it), in the new
+    // unit when the owner switches kg ↔ g or L ↔ mL.
+    final stock = before?.stockQty;
+    final converted = stock == null || before == null ? null : before.priceUnit.convert(stock, material.priceUnit);
+    final old = rows.materials.where((row) => row['id'] == material.id).firstOrNull;
+    _replace(rows.materials, {
+      ...CostRows.material(material, null),
+      if (converted != null) 'stock_qty': clampStock(converted),
+      if (old != null && old.containsKey(_countedAtKey)) _countedAtKey: old[_countedAtKey],
+    });
     return null;
   });
 
@@ -375,6 +505,7 @@ class LocalCostRepository implements CostRepository {
     rows.materials.removeWhere((row) => row['id'] == id);
     rows.lines.removeWhere((row) => row['material_id'] == id);
     rows.purchases.removeWhere((row) => row['material_id'] == id);
+    rows.droppedMoveMaterials.add(id);
     return null;
   });
 
@@ -401,15 +532,135 @@ class LocalCostRepository implements CostRepository {
     final material = _material(rows, purchase.materialId);
     if (material == null || !purchase.packUnit.canConvertTo(material.priceUnit)) return CostRepository.unitInUse;
     if (!purchase.isValid) return ErrorCodes.failed;
-    _replace(rows.purchases, CostRows.purchase(purchase, null));
+    _replace(rows.purchases, _purchaseStock(rows, purchase, material));
     return null;
   });
 
   @override
   Future<String?> deletePurchase(String id) => _write('delete local purchase', (rows) {
+    final old = rows.purchases.where((row) => row['id'] == id).firstOrNull;
+    if (old != null) _forgetPurchase(rows, old);
     rows.purchases.removeWhere((row) => row['id'] == id);
     return null;
   });
+
+  /// The purchase's row, after adding what it received to a tracked material's stock, as the
+  /// server's cost_purchase_stock trigger does: a new purchase adds it; a correction changes the
+  /// stock by the difference, only when it was added and the owner has not counted since.
+  Map<String, dynamic> _purchaseStock(LocalCostRows rows, CostPurchase purchase, CostMaterial material) {
+    final row = CostRows.purchase(purchase, null);
+    var old = rows.purchases.where((item) => item['id'] == purchase.id).firstOrNull;
+    if (old != null && old['material_id'] != purchase.materialId) {
+      _forgetPurchase(rows, old);
+      old = null;
+    }
+    final added = CostRows._num(old?[_addedKey]);
+    final addedAt = _time(old?[_addedAtKey]);
+    if (old != null) {
+      if (added != null) row[_addedKey] = added;
+      if (addedAt != null) row[_addedAtKey] = addedAt.toIso8601String();
+    }
+    final stock = material.stockQty;
+    final target = purchaseReceived(purchase, material.priceUnit);
+    if (stock == null || target == null) return row;
+    if (old != null && (added == null || addedAt == null || _countedSince(rows, material.id, addedAt))) return row;
+    final delta = roundStock(target - (added ?? 0));
+    row[_addedKey] = target;
+    row[_addedAtKey] = (addedAt ?? _now()).toIso8601String();
+    if (delta != 0) _moveStock(rows, material.id, CostStockMoveKind.purchase, delta, purchaseId: purchase.id);
+    return row;
+  }
+
+  /// Takes back what the purchase [old] added to its material's stock, unless counted since.
+  void _forgetPurchase(LocalCostRows rows, Map<String, dynamic> old) {
+    final added = CostRows._num(old[_addedKey]);
+    final addedAt = _time(old[_addedAtKey]);
+    final materialId = old['material_id'] as String?;
+    if (added == null || added == 0 || addedAt == null || materialId == null) return;
+    final material = _material(rows, materialId);
+    if (material?.stockQty == null || _countedSince(rows, materialId, addedAt)) return;
+    _moveStock(rows, materialId, CostStockMoveKind.purchase, -added, purchaseId: old['id'] as String?);
+  }
+
+  static DateTime? _time(Object? value) => value is String ? DateTime.tryParse(value) : null;
+
+  static bool _countedSince(LocalCostRows rows, String materialId, DateTime since) {
+    final row = rows.materials.where((item) => item['id'] == materialId).firstOrNull;
+    final counted = _time(row?[_countedAtKey]);
+    return counted != null && counted.isAfter(since);
+  }
+
+  /// Changes a tracked material's stock by [change] and keeps the move.
+  void _moveStock(LocalCostRows rows, String materialId, CostStockMoveKind kind, double change, {String? purchaseId}) {
+    final at = rows.materials.indexWhere((row) => row['id'] == materialId);
+    final stock = at < 0 ? null : CostRows._num(rows.materials[at]['stock_qty']);
+    if (stock == null) return;
+    final after = clampStock(stock + change);
+    rows.materials[at] = {...rows.materials[at], 'stock_qty': after};
+    rows.newMoves.add(
+      CostRows.move(
+        CostStockMove(
+          id: CostRepository.newId(),
+          materialId: materialId,
+          kind: kind,
+          change: change,
+          createdAt: _now(),
+          stockAfter: after,
+          purchaseId: purchaseId,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<CostCountResult> countStock(String materialId, double? counted) async {
+    if (counted != null && (!counted.isFinite || counted < 0 || counted > maxStockAmount)) {
+      return (expected: null, difference: null, error: ErrorCodes.failed);
+    }
+    double? expected;
+    final error = await _write('count local material', (rows) {
+      final at = rows.materials.indexWhere((row) => row['id'] == materialId);
+      if (at < 0) return ErrorCodes.failed;
+      expected = CostRows._num(rows.materials[at]['stock_qty']);
+      if (counted == null) {
+        rows.materials[at] = {...rows.materials[at]}..remove('stock_qty');
+        return null;
+      }
+      final amount = roundStock(counted);
+      final now = _now();
+      rows.materials[at] = {...rows.materials[at], 'stock_qty': amount, _countedAtKey: now.toIso8601String()};
+      rows.newMoves.add(
+        CostRows.move(
+          CostStockMove(
+            id: CostRepository.newId(),
+            materialId: materialId,
+            kind: CostStockMoveKind.count,
+            change: roundStock(amount - (expected ?? 0)),
+            createdAt: now,
+            stockAfter: amount,
+            expected: expected,
+            counted: amount,
+          ),
+        ),
+      );
+      return null;
+    });
+    if (error != null) return (expected: null, difference: null, error: error);
+    final was = expected;
+    return (expected: was, difference: counted == null || was == null ? null : roundStock(roundStock(counted) - was), error: null);
+  }
+
+  @override
+  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId) async {
+    if (!_db.isLocal) return (moves: const <CostStockMove>[], error: ErrorCodes.notConfigured);
+    try {
+      final moves = CostRows.moves(_db.readLocalStockMoves(materialId));
+      return (moves: List<CostStockMove>.unmodifiable(moves.take(movesShown)), error: null);
+    } catch (error, stack) {
+      reportError('load local stock moves', error, stack);
+      return (moves: const <CostStockMove>[], error: ErrorCodes.failed);
+    }
+  }
 
   @override
   Future<String?> saveFixedCosts(List<CostFixedCost> costs) => _write('save local monthly costs', (rows) {

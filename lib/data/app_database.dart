@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/default_locale.dart';
+import '../core/material_stock.dart';
 import '../core/money.dart';
 import '../core/sales_report.dart';
 import '../models/models.dart';
@@ -19,6 +20,7 @@ import '../core/time_format.dart';
 import '../core/report_error.dart';
 import 'error_codes.dart';
 import 'cafe_route.dart';
+import 'cost_repository.dart' show CostRows;
 import 'image_shrink.dart';
 import 'local_env.dart' if (dart.library.io) 'local_env_io.dart';
 import 'local_state_store.dart';

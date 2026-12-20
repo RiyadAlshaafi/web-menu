@@ -10,4 +10,4 @@ Earlier plans 001–005 are archived in `docs/archive/plans/`.
 | 009 | [Remember vendor token on this PC](009-remember-vendor-token.md) | NORMAL | Released in vendor v1.6.0; 72 tests/native restart check pass; downloaded ZIP verified; no SQL |
 | 010 | [Optional Admin screens in online Windows setup](010-separate-pos-admin-windows-apps.md) | NORMAL | TODO; planning only; POS mandatory, Admin optional |
 | 011 | [Digital loyalty card (stamps + wallet)](011-digital-loyalty-card.md) | NORMAL | PLANNING; nothing coded; no SQL |
-| 014 | [One Stock & Costs section; sales use up material stock](014-stock-and-costs-merge.md) | NORMAL | Online SQL prepared 2026-12-20 (not applied), DB tests pass; offline, screens, feature entry to do |
+| 014 | [One Stock & Costs section; sales use up material stock](014-stock-and-costs-merge.md) | NORMAL | Both SQL files applied on main 2026-12-20; offline built; screens, feature entry to do |

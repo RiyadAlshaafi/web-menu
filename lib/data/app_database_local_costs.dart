@@ -18,6 +18,12 @@ class LocalCostRows {
 
   /// The cost_settings row; null when never saved.
   Map<String, dynamic>? settings;
+
+  /// Stock moves to add when these rows are saved (stock moves are kept one row each).
+  final List<Map<String, dynamic>> newMoves = [];
+
+  /// Materials whose stock moves go when these rows are saved (the material was deleted).
+  final Set<String> droppedMoveMaterials = {};
 }
 
 extension AppDatabaseLocalCosts on AppDatabase {
@@ -26,6 +32,9 @@ extension AppDatabaseLocalCosts on AppDatabase {
   static const _purchasesDoc = 'costPurchases';
   static const _fixedDoc = 'costFixedCosts';
   static const _settingsDoc = 'costSettings';
+
+  /// Stock moves, one row each: a busy year makes many.
+  static const _movesKind = 'costStockMoves';
 
   List<Map<String, dynamic>> _costRows(String doc) => [
         for (final row in (_localStore!.readDoc(doc) as List? ?? const []))
@@ -53,6 +62,58 @@ extension AppDatabaseLocalCosts on AppDatabase {
       _localStore!.writeDoc(_purchasesDoc, rows.purchases);
       _localStore!.writeDoc(_fixedDoc, rows.fixedCosts);
       _localStore!.writeDoc(_settingsDoc, rows.settings);
+      if (rows.newMoves.isNotEmpty) _localStore!.putRecords(_movesKind, rows.newMoves);
+      if (rows.droppedMoveMaterials.isNotEmpty) {
+        for (final row in _localStore!.readRecords(_movesKind)) {
+          if (rows.droppedMoveMaterials.contains(row['material_id'])) _localStore!.deleteRecord(_movesKind, row['id'] as String);
+        }
+      }
     });
+  }
+
+  /// Every stock move of one material saved on this PC.
+  List<Map<String, dynamic>> readLocalStockMoves(String materialId) => [
+        for (final row in _localStore!.readRecords(_movesKind))
+          if (row['material_id'] == materialId) row,
+      ];
+
+  /// Takes the materials of the dishes in [lines] (a sale on this PC) out of their stock, like
+  /// the server's take_material_stock trigger: recipe amount × qty × (1 + loss %) of each
+  /// tracked material; stock may go below 0. Runs inside the sale's transaction.
+  void _localTakeMaterials(List<OrderLine> lines) {
+    final materials = _costRows(_materialsDoc);
+    if (!materials.any((row) => row['stock_qty'] is num)) return;
+    final recipe = CostRows.lines(_costRows(_linesDoc));
+    final now = DateTime.now().toUtc();
+    final moves = <Map<String, dynamic>>[];
+    for (final line in lines) {
+      if (line.qty <= 0 || line.menuItemId.isEmpty) continue;
+      for (final recipeLine in recipe.where((item) => item.menuItemId == line.menuItemId)) {
+        final at = materials.indexWhere((row) => row['id'] == recipeLine.materialId);
+        final material = at < 0 ? null : CostRows.toMaterial(materials[at]);
+        final stock = material?.stockQty;
+        if (material == null || stock == null) continue;
+        final used = materialUse(recipeLine, material, line.qty);
+        if (used == null) continue;
+        final after = clampStock(stock - used);
+        materials[at] = {...materials[at], 'stock_qty': after};
+        moves.add(
+          CostRows.move(
+            CostStockMove(
+              id: Secrets.id(),
+              materialId: material.id,
+              kind: CostStockMoveKind.sale,
+              change: -used,
+              createdAt: now,
+              stockAfter: after,
+              orderLineId: line.id,
+            ),
+          ),
+        );
+      }
+    }
+    if (moves.isEmpty) return;
+    _localStore!.writeDoc(_materialsDoc, materials);
+    _localStore!.putRecords(_movesKind, moves);
   }
 }

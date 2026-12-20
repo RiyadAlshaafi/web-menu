@@ -88,11 +88,42 @@ class CostMaterial {
     required this.id,
     required this.name,
     required this.priceUnit,
+    this.stockQty,
+    this.lossPercent = 0,
+    this.lowAt,
   });
 
   final String id;
   final String name;
   final CostUnit priceUnit;
+
+  /// How much is in stock, in [priceUnit]; may be below 0. Null = stock not tracked.
+  final double? stockQty;
+
+  /// Lost while working (spills, test shots, trimming), as a % of the recipe amount (0–100).
+  final double lossPercent;
+
+  /// Show "low" at or below this amount; null = low only at 0 or below.
+  final double? lowAt;
+
+  bool get tracksStock => stockQty != null;
+
+  /// Tracked and at or below its low mark (0 when none is set).
+  bool get isLow {
+    final left = stockQty;
+    return left != null && left <= (lowAt ?? 0);
+  }
+
+  /// A copy with the owner's edits. The stock amount is never edited here: it changes only with
+  /// purchases, sales and counts.
+  CostMaterial copyWith({String? name, CostUnit? priceUnit, double? lossPercent, double? Function()? lowAt}) => CostMaterial(
+        id: id,
+        name: name ?? this.name,
+        priceUnit: priceUnit ?? this.priceUnit,
+        stockQty: stockQty,
+        lossPercent: lossPercent ?? this.lossPercent,
+        lowAt: lowAt == null ? this.lowAt : lowAt(),
+      );
 }
 
 /// A material's price per its price unit on some day.

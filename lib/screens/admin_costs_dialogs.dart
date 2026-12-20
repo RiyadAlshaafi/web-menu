@@ -201,7 +201,8 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       error = null;
       saving = true;
     });
-    final material = CostMaterial(id: id, name: trimmed, priceUnit: priceUnit);
+    // Editing keeps the material's loss % and low mark.
+    final material = widget.material?.copyWith(name: trimmed, priceUnit: priceUnit) ?? CostMaterial(id: id, name: trimmed, priceUnit: priceUnit);
     final purchase = typed.purchase;
     final ok = await widget.view.run((repo) async {
       final failed = await repo.saveMaterial(material);

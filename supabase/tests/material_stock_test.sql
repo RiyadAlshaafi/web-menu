@@ -211,6 +211,11 @@ begin
   assert r->>'error' = 'bad amount', 'a negative count is refused: ' || r::text;
   select count(*) into n from public.cost_stock_moves;
   assert n > 0, 'the owner reads the stock history';
+  -- Switching kg to g converts the amount: 0.9 kg is 900 g, not 0.9 g.
+  update public.cost_materials set price_unit = 'g' where id = beans;
+  select stock_qty into v from public.cost_materials where id = beans;
+  assert v = 900, 'kg to g converts the stock, got ' || v;
+  update public.cost_materials set price_unit = 'kg' where id = beans;
   -- Null stops tracking.
   r := public.count_material_stock(cups, null);
   select stock_qty into v from public.cost_materials where id = cups;

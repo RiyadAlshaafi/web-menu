@@ -467,6 +467,7 @@ extension AppDatabaseLocal on AppDatabase {
       _orders = [..._orders, order];
       _payments = [payment, ..._payments];
       _localTakeStock(lines);
+      _localTakeMaterials(lines);
     });
     return null;
   }
@@ -744,6 +745,7 @@ extension AppDatabaseLocal on AppDatabase {
       _saveLocalTables();
       _saveLocalCarts();
       _localTakeStock(lines);
+      _localTakeMaterials(lines);
     });
     return null;
   }

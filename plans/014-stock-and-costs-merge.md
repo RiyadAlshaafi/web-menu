@@ -84,6 +84,14 @@ working (spills, test shots, trimming). The Stock page and Materials & Costs bec
 - Known gap, same as dish stock: re-ringing a voided receipt takes materials again; voids and
   refunds give nothing back.
 
+## Step 2 as built (offline)
+
+- `lib/core/material_stock.dart`: the shared maths (recipe use with loss %, purchase received, rounding to 4 decimals, ±1e9 limit) and the stock move model.
+- `CostMaterial` has `stockQty` (null = not tracked), `lossPercent`, `lowAt`, `isLow` and `copyWith`. Editing a material keeps its stock; switching kg ↔ g or L ↔ mL converts it, online and offline. Online that fix is its own file, `20261220130000_material_stock_unit_switch.sql`, because 20261220120000 was already applied on main.
+- `CostRepository` gained `countStock` and `loadMoves`. Online calls `count_material_stock` and reads `cost_stock_moves`; it sends the loss % and low mark only once the server has them, so material saves keep working before the SQL is applied.
+- Offline: moves are kept one row each (`costStockMoves` records). A sale on this PC (`quickTakeoutReceipt`, `sendTableCart`) runs `_localTakeMaterials` in the same transaction as dish stock. Purchases add, corrections change by the difference, and a count wins over later corrections, as on the server.
+- Tests: `test/material_stock_test.dart` (maths) and `test/material_stock_local_test.dart` (offline flows). Full Flutter suite and DB suite pass.
+
 ## Not in this step
 
 - Per dish choice recipes (large vs small), refunds giving materials back, dated recipes,

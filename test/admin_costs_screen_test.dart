@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menu_web_v1/core/cost_calc.dart';
+import 'package:menu_web_v1/core/material_stock.dart';
 import 'package:menu_web_v1/core/profit_report.dart';
 import 'package:menu_web_v1/core/sales_report.dart';
 import 'package:menu_web_v1/data/app_database.dart';
@@ -99,6 +100,12 @@ class _FakeCosts implements CostRepository {
     _settings = settings;
     return null;
   }
+
+  @override
+  Future<CostCountResult> countStock(String materialId, double? counted) async => (expected: null, difference: null, error: null);
+
+  @override
+  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId) async => (moves: const <CostStockMove>[], error: null);
 
   int get materialCount => _materials.length;
   int get purchaseCount => _purchases.length;
