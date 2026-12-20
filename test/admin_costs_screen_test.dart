@@ -102,10 +102,28 @@ class _FakeCosts implements CostRepository {
   }
 
   @override
-  Future<CostCountResult> countStock(String materialId, double? counted) async => (expected: null, difference: null, error: null);
+  Future<CostCountResult> countStock(String materialId, double? counted) async {
+    final material = _materials[materialId];
+    if (material == null) return (expected: null, difference: null, error: 'failed');
+    final expected = material.stockQty;
+    _materials[materialId] = CostMaterial(
+      id: material.id,
+      name: material.name,
+      priceUnit: material.priceUnit,
+      stockQty: counted,
+      lossPercent: material.lossPercent,
+      lowAt: material.lowAt,
+    );
+    return (expected: expected, difference: expected == null || counted == null ? null : roundStock(counted - expected), error: null);
+  }
+
+  /// What [loadMoves] returns.
+  List<CostStockMove> moves = const [];
 
   @override
-  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId) async => (moves: const <CostStockMove>[], error: null);
+  Future<({List<CostStockMove> moves, String? error})> loadMoves(String materialId) async => (moves: moves, error: null);
+
+  CostMaterial material(String id) => _materials[id]!;
 
   int get materialCount => _materials.length;
   int get purchaseCount => _purchases.length;
@@ -278,11 +296,12 @@ void main() {
     await tester.tap(find.text(en.costsAddMaterial));
     await tester.pumpAndSettle();
 
+    // Name, loss %, warn below, then the first purchase: packs, size, paid.
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Coffee beans');
-    await tester.enterText(fields.at(1), '2');
-    await tester.enterText(fields.at(2), '1');
-    await tester.enterText(fields.at(3), '80');
+    await tester.enterText(fields.at(3), '2');
+    await tester.enterText(fields.at(4), '1');
+    await tester.enterText(fields.at(5), '80');
     await tester.pump();
     expect(find.text('${en.costsReceived('2 kg')} · ${en.costsPerUnit('40.000 LYD', 'kg')}'), findsOneWidget);
 
@@ -527,5 +546,123 @@ void main() {
     await tester.tap(tab(ar.costsTabMonthly));
     await tester.pumpAndSettle();
     expect(find.text(ar.costsPerMonth('150.000 د.ل')), findsOneWidget);
+  });
+
+  group('material stock', () {
+    const counted = CostMaterial(id: 'beans', name: 'Beans', priceUnit: CostUnit.kg, stockQty: 0.4, lossPercent: 5, lowAt: 0.5);
+
+    testWidgets('a material shows what is left, in red with Low under its mark', (tester) async {
+      final repo = _FakeCosts([counted, _milk], const []);
+      await pumpAdminScreen(tester, _screen(repo), _store('en'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsStockLeft('0.4 kg')), findsOneWidget);
+      expect(find.text(en.costsStockLow), findsOneWidget);
+      expect(find.text(en.costsLossShort('5')), findsOneWidget);
+      expect(find.text(en.costsStockNotCounted), findsOneWidget, reason: 'milk was never counted');
+    });
+
+    testWidgets('counting shows the gap from what the app expected', (tester) async {
+      final repo = _FakeCosts([counted], const []);
+      await pumpAdminScreen(tester, _screen(repo), _store('en'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.costsCountStock));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsCountExpected(en.costsStockLeft('0.4 kg'))), findsOneWidget);
+      await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '0.3');
+      await tester.tap(find.text(en.costsSave));
+      await tester.pumpAndSettle();
+      expect(repo.material('beans').stockQty, 0.3);
+      expect(find.text(en.costsCountDifference('0.4 kg', '0.3 kg', '0.1 kg', 'less')), findsOneWidget);
+      expect(find.text(en.costsStockLeft('0.3 kg')), findsOneWidget);
+    });
+
+    testWidgets('a bad count is refused, and Stop counting untracks the material', (tester) async {
+      final repo = _FakeCosts([counted], const []);
+      await pumpAdminScreen(tester, _screen(repo), _store('en'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.costsCountStock));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'abc');
+      await tester.tap(find.text(en.costsSave));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsInvalidNumber), findsOneWidget);
+      await tester.tap(find.text(en.costsStockStop));
+      await tester.pumpAndSettle();
+      expect(repo.material('beans').stockQty, isNull);
+      expect(find.text(en.costsStockNotCounted), findsOneWidget);
+    });
+
+    testWidgets('the material dialog saves the loss % and warning, and keeps the stock', (tester) async {
+      final repo = _FakeCosts([counted], const []);
+      await pumpAdminScreen(tester, _screen(repo), _store('en'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.commonEdit));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+      await tester.enterText(fields.at(1), '120');
+      await tester.tap(find.text(en.costsSave));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsInvalidNumber), findsOneWidget, reason: 'loss is 0–100 %');
+
+      await tester.enterText(fields.at(1), '8');
+      await tester.enterText(fields.at(2), '');
+      await tester.tap(find.text(en.costsSave));
+      await tester.pumpAndSettle();
+      final saved = repo.material('beans');
+      expect(saved.lossPercent, 8);
+      expect(saved.lowAt, isNull);
+      expect(saved.stockQty, 0.4);
+    });
+
+    testWidgets('the history lists changes and offers the loss % the counts suggest', (tester) async {
+      final repo = _FakeCosts([counted], const []);
+      CostStockMove move(int hour, CostStockMoveKind kind, double change, {double? expected, double? counted}) => CostStockMove(
+            id: 'm$hour',
+            materialId: 'beans',
+            kind: kind,
+            change: change,
+            createdAt: DateTime.utc(2026, 3, 1, hour),
+            expected: expected,
+            counted: counted,
+          );
+      // Counted 2 kg, sold 1.05 kg (1 kg of recipe + 5 %), then counted 0.85 kg: 0.1 kg more lost.
+      repo.moves = [
+        move(1, CostStockMoveKind.count, 2, counted: 2),
+        move(2, CostStockMoveKind.sale, -1.05),
+        move(3, CostStockMoveKind.count, -0.1, expected: 0.95, counted: 0.85),
+      ];
+      await pumpAdminScreen(tester, _screen(repo), _store('en'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.costsTabMaterials));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.costsStockHistory));
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsMoveSale), findsOneWidget);
+      expect(find.text(en.costsMoveCount), findsNWidgets(2));
+      expect(find.text(en.costsLossSuggestion('15', '5')), findsOneWidget);
+      await tester.tap(find.text(en.costsLossUse));
+      await tester.pumpAndSettle();
+      expect(repo.material('beans').lossPercent, 15);
+    });
+
+    testWidgets('the Dishes tab holds dish stock and can open first', (tester) async {
+      final repo = _FakeCosts([_beans], const []);
+      await pumpAdminScreen(
+        tester,
+        AdminCostsScreen(repository: repo, sales: _FakeSales(), today: _today, initialTab: AdminCostsScreen.dishesTab),
+        _store('en'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(en.costsTabDishes), findsOneWidget);
+      expect(find.text(en.stockHelp), findsOneWidget);
+    });
   });
 }

@@ -92,6 +92,14 @@ working (spills, test shots, trimming). The Stock page and Materials & Costs bec
 - Offline: moves are kept one row each (`costStockMoves` records). A sale on this PC (`quickTakeoutReceipt`, `sendTableCart`) runs `_localTakeMaterials` in the same transaction as dish stock. Purchases add, corrections change by the difference, and a count wins over later corrections, as on the server.
 - Tests: `test/material_stock_test.dart` (maths) and `test/material_stock_local_test.dart` (offline flows). Full Flutter suite and DB suite pass.
 
+## Step 3 as built (screens)
+
+- One menu entry, **Stock & Costs** (`/admin/costs`), shown when the Cost Calculator or dish Stock is on. Tabs: Materials, Dishes (dish stock, only with Stock on), Cost Calculator (opens first), Monthly costs, Profit report. `/admin/stock` opens the Dishes tab (`?tab=dishes`). With the Cost Calculator off the page is the Dishes list alone.
+- Materials tab: each row shows "1.2 kg left" or "Stock not counted", red with a Low badge at or under its warning, and the loss %. New buttons: Count stock (type what is there; shows expected vs counted; Stop counting) and Stock history (latest changes, plus "your counts suggest X %" with Use it).
+- Material dialog: Loss % (0–100) and Warn when below (in the material's unit).
+- `suggestLossPercent` in `lib/core/material_stock.dart`: from two or more counts with sales between them.
+- English and Arabic strings; widget tests in `test/admin_costs_screen_test.dart`. Not tried in the running app yet.
+
 ## Not in this step
 
 - Per dish choice recipes (large vs small), refunds giving materials back, dated recipes,

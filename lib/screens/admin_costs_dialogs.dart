@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/cost_calc.dart';
+import '../core/material_stock.dart' show maxStockAmount;
 import '../core/money.dart';
 import '../data/cost_repository.dart';
 import '../l10n/l10n_ext.dart';
 import '../state/cafe_store.dart';
 import '../theme/cafe_theme.dart';
 import '../widgets/cafe_date_picker.dart';
+import '../widgets/tawla_ui.dart' show TawlaTokens;
 import 'admin_costs_screen.dart' show CostsView, costUnitLabel, formatCostDate, formatCostQty;
 
 /// A typed decimal: Arabic digits and a comma work. [empty] when blank, [invalid] when it
@@ -171,6 +173,8 @@ class _MaterialDialogState extends State<_MaterialDialog> {
   late final String id = widget.material?.id ?? CostRepository.newId();
   final String purchaseId = CostRepository.newId();
   late final name = TextEditingController(text: widget.material?.name ?? '');
+  late final loss = TextEditingController(text: (widget.material?.lossPercent ?? 0) == 0 ? '' : _numberText(widget.material?.lossPercent));
+  late final lowAt = TextEditingController(text: _numberText(widget.material?.lowAt));
   late CostUnit priceUnit = widget.material?.priceUnit ?? CostUnit.kg;
   late final first = _PurchaseFields(priceUnit: priceUnit, today: widget.view.today);
   String? error;
@@ -181,6 +185,8 @@ class _MaterialDialogState extends State<_MaterialDialog> {
   @override
   void dispose() {
     name.dispose();
+    loss.dispose();
+    lowAt.dispose();
     first.dispose();
     super.dispose();
   }
@@ -192,6 +198,13 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       setState(() => error = l10n.costsNameRequired);
       return;
     }
+    final lossTyped = _readNumber(loss.text, allowZero: true);
+    final lowTyped = _readNumber(lowAt.text, allowZero: true);
+    final lossValue = lossTyped.value ?? 0;
+    if (lossTyped.invalid || lowTyped.invalid || lossValue > 100 || (lowTyped.value ?? 0) > maxStockAmount) {
+      setState(() => error = l10n.costsInvalidNumber);
+      return;
+    }
     final typed = adding ? first.read(context, id: purchaseId, materialId: id, optional: true) : (purchase: null, error: null);
     if (typed.error != null) {
       setState(() => error = typed.error);
@@ -201,8 +214,9 @@ class _MaterialDialogState extends State<_MaterialDialog> {
       error = null;
       saving = true;
     });
-    // Editing keeps the material's loss % and low mark.
-    final material = widget.material?.copyWith(name: trimmed, priceUnit: priceUnit) ?? CostMaterial(id: id, name: trimmed, priceUnit: priceUnit);
+    // Editing keeps the stock amount: only purchases, sales and counts change it.
+    final material = (widget.material ?? CostMaterial(id: id, name: trimmed, priceUnit: priceUnit))
+        .copyWith(name: trimmed, priceUnit: priceUnit, lossPercent: lossValue, lowAt: () => lowTyped.value);
     final purchase = typed.purchase;
     final ok = await widget.view.run((repo) async {
       final failed = await repo.saveMaterial(material);
@@ -254,6 +268,34 @@ class _MaterialDialogState extends State<_MaterialDialog> {
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: loss,
+                      enabled: !saving,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: l10n.costsLossPercent, hintText: '0', suffixText: '%', isDense: true),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: lowAt,
+                      enabled: !saving,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: l10n.costsLowAt,
+                        suffixText: costUnitLabel(context, priceUnit),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(l10n.costsLossHelp, style: const TextStyle(color: TawlaTokens.muted, fontSize: 13)),
               if (adding) ...[
                 const SizedBox(height: 12),
                 Text(l10n.costsFirstPurchase, style: const TextStyle(fontWeight: FontWeight.w700)),

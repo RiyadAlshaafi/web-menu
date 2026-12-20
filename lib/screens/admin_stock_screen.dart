@@ -14,7 +14,10 @@ const _maxStock = 100000;
 /// Dishes sold from a counted stock: "No limit" is on by default; turned off, the admin types how
 /// many are left. Each sale lowers the number and at 0 the dish is sold out.
 class AdminStockScreen extends StatefulWidget {
-  const AdminStockScreen({super.key});
+  const AdminStockScreen({super.key, this.embedded = false});
+
+  /// Shown as the Dishes tab of Stock & Costs, which already pads the page.
+  final bool embedded;
 
   @override
   State<AdminStockScreen> createState() => _AdminStockScreenState();
@@ -37,7 +40,7 @@ class _AdminStockScreenState extends State<AdminStockScreen> {
     final query = search.text.trim().toLowerCase();
     final categories = store.orderedCategories.where((category) => categoryId == null || category.id == categoryId);
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: widget.embedded ? EdgeInsets.zero : const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

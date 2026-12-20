@@ -48,7 +48,7 @@ void main() {
     final offline = FeatureSet.fromKeys(['tables', 'qr_ordering', 'reports', 'expenses', 'stock'], mode: InstallMode.offline);
     expect(
       _paths(AppSections.visible(AppSections.admin, offline)),
-      ['/admin/dashboard', '/admin/menu', '/admin/stock', '/admin/tables', '/admin/sales', '/admin/wages', '/admin/settings'],
+      ['/admin/dashboard', '/admin/menu', '/admin/costs', '/admin/tables', '/admin/sales', '/admin/wages', '/admin/settings'],
     );
     final cashier = _paths(AppSections.visible(AppSections.cashier, offline));
     expect(cashier, contains('/pos/tables'), reason: 'tables work offline as open tabs');
@@ -64,6 +64,14 @@ void main() {
       expect(_paths(AppSections.visible(AppSections.admin, unticked)), isNot(contains('/admin/costs')));
       expect(AppSections.blockedRedirect('/admin/costs', unticked), '/admin/dashboard');
     }
+  });
+
+  test('dish stock alone shows Stock & Costs, and the old Stock page belongs to it', () {
+    final stockOnly = FeatureSet.fromKeys(const ['stock']);
+    expect(_paths(AppSections.visible(AppSections.admin, stockOnly)), contains('/admin/costs'));
+    expect(AppSections.blockedRedirect('/admin/stock', stockOnly), isNull);
+    expect(AppSections.blockedRedirect('/admin/costs?tab=dishes', stockOnly), isNull);
+    expect(AppSections.forAdmin('/admin/stock').path, '/admin/costs');
   });
 
   test('cashier and waiter devices never reach materials and costs', () {

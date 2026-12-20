@@ -55,21 +55,17 @@ class AppSections {
       crumbOf: (l) => l.navMenuCatalog,
       icon: Icons.chrome_reader_mode_outlined,
     ),
-    AppSection(
-      path: '/admin/stock',
-      feature: AppFeature.stock,
-      labelOf: (l) => l.navStock,
-      crumbOf: (l) => l.navStock,
-      icon: Icons.inventory_2_outlined,
-    ),
-    // Owner-only material prices and the Cost Calculator. Admin pages already need an owner
-    // sign-in and are blocked on Cashier-only devices; the server's row security does the rest.
+    // Stock & Costs: owner-only materials with their stock, dish stock (the Dishes tab, which
+    // /admin/stock opens) and the Cost Calculator. Admin pages already need an owner sign-in and
+    // are blocked on Cashier-only devices; the server's row security does the rest.
     AppSection(
       path: '/admin/costs',
       feature: AppFeature.costCalculator,
+      orFeature: AppFeature.stock,
       labelOf: (l) => l.navCosts,
       crumbOf: (l) => l.navCosts,
-      icon: Icons.calculate_outlined,
+      icon: Icons.inventory_2_outlined,
+      match: (location) => location.startsWith('/admin/costs') || location.startsWith('/admin/stock'),
     ),
     AppSection(
       path: '/admin/discounts',

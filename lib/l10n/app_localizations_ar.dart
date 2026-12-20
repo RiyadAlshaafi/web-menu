@@ -3158,7 +3158,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذر حفظ بيانات التواصل. تحقق من الاتصال وحاول مرة أخرى.';
 
   @override
-  String get navCosts => 'المواد والتكاليف';
+  String get navCosts => 'المخزون والتكاليف';
 
   @override
   String get costsTabMaterials => 'المواد';
@@ -3750,4 +3750,108 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errPrestoSale =>
       'بيع بريستو تدفعه بريستو؛ لا يمكن تغيير طريقة دفعه.';
+
+  @override
+  String get costsTabDishes => 'الأطباق';
+
+  @override
+  String get costsLossPercent => 'نسبة الهدر %';
+
+  @override
+  String get costsLowAt => 'نبّه عند أقل من';
+
+  @override
+  String get costsLossHelp =>
+      'نسبة الهدر تضيف قليلًا لكل بيع مقابل الانسكاب والتلف. تحت كمية التنبيه تظهر المادة بالأحمر.';
+
+  @override
+  String get costsStockNotCounted => 'المخزون غير محسوب';
+
+  @override
+  String costsStockLeft(String amount) {
+    return 'متبقٍ $amount';
+  }
+
+  @override
+  String get costsStockLow => 'منخفض';
+
+  @override
+  String costsLossShort(String percent) {
+    return 'هدر $percent%';
+  }
+
+  @override
+  String get costsCountStock => 'عدّ المخزون';
+
+  @override
+  String get costsStockHistory => 'سجل المخزون';
+
+  @override
+  String costsCountTitle(String name) {
+    return 'عدّ $name';
+  }
+
+  @override
+  String get costsCountHelp =>
+      'زِن أو عُدّ الموجود الآن واكتبه. البيع والشراء يكملان من هذه الكمية.';
+
+  @override
+  String costsCountExpected(String stock) {
+    return 'المتوقع في التطبيق: $stock';
+  }
+
+  @override
+  String get costsCountAmount => 'الكمية الموجودة الآن';
+
+  @override
+  String get costsStockStop => 'إيقاف العدّ';
+
+  @override
+  String get costsStockStopped => 'لم يعد مخزون هذه المادة محسوبًا.';
+
+  @override
+  String get costsCountMatches => 'تم العدّ. الكمية مطابقة لما توقعه التطبيق.';
+
+  @override
+  String costsCountDifference(
+    String expected,
+    String counted,
+    String gap,
+    String direction,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'less': 'أقل',
+      'other': 'أكثر',
+    });
+    return 'المتوقع $expected، المعدود $counted: $_temp0 بـ $gap.';
+  }
+
+  @override
+  String costsMovesTitle(String name) {
+    return '$name: سجل المخزون';
+  }
+
+  @override
+  String get costsNoMoves =>
+      'لا توجد تغييرات في المخزون بعد. عُدّ المادة للبدء.';
+
+  @override
+  String get costsMoveSale => 'بيع';
+
+  @override
+  String get costsMoveSplit => 'تقسيم فاتورة (مُرجَع)';
+
+  @override
+  String get costsMovePurchase => 'شراء';
+
+  @override
+  String get costsMoveCount => 'عدّ';
+
+  @override
+  String costsLossSuggestion(String suggested, String current) {
+    return 'عدّاتك تقترح هدرًا بنسبة $suggested% (الآن $current%).';
+  }
+
+  @override
+  String get costsLossUse => 'استخدمها';
 }

@@ -5612,7 +5612,7 @@ abstract class AppLocalizations {
   /// No description provided for @navCosts.
   ///
   /// In en, this message translates to:
-  /// **'Materials & Costs'**
+  /// **'Stock & Costs'**
   String get navCosts;
 
   /// No description provided for @costsTabMaterials.
@@ -6610,6 +6610,167 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Presto sale is paid by Presto; its method can’t be changed.'**
   String get errPrestoSale;
+
+  /// No description provided for @costsTabDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get costsTabDishes;
+
+  /// No description provided for @costsLossPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss %'**
+  String get costsLossPercent;
+
+  /// No description provided for @costsLowAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when below'**
+  String get costsLowAt;
+
+  /// No description provided for @costsLossHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss % adds a little to each sale for spills and waste. Below the warning amount the material shows in red.'**
+  String get costsLossHelp;
+
+  /// No description provided for @costsStockNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock not counted'**
+  String get costsStockNotCounted;
+
+  /// No description provided for @costsStockLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String costsStockLeft(String amount);
+
+  /// No description provided for @costsStockLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get costsStockLow;
+
+  /// No description provided for @costsLossShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss {percent}%'**
+  String costsLossShort(String percent);
+
+  /// No description provided for @costsCountStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock'**
+  String get costsCountStock;
+
+  /// No description provided for @costsStockHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock history'**
+  String get costsStockHistory;
+
+  /// No description provided for @costsCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count {name}'**
+  String costsCountTitle(String name);
+
+  /// No description provided for @costsCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh or count what is there now and type it. Sales and purchases go on from this amount.'**
+  String get costsCountHelp;
+
+  /// No description provided for @costsCountExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'The app expects: {stock}'**
+  String costsCountExpected(String stock);
+
+  /// No description provided for @costsCountAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'How much is there now'**
+  String get costsCountAmount;
+
+  /// No description provided for @costsStockStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop counting'**
+  String get costsStockStop;
+
+  /// No description provided for @costsStockStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'This material’s stock is no longer counted.'**
+  String get costsStockStopped;
+
+  /// No description provided for @costsCountMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted. It matches what the app expected.'**
+  String get costsCountMatches;
+
+  /// No description provided for @costsCountDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {expected}, counted {counted}: {gap} {direction, select, less{less} other{more}}.'**
+  String costsCountDifference(
+    String expected,
+    String counted,
+    String gap,
+    String direction,
+  );
+
+  /// No description provided for @costsMovesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: stock history'**
+  String costsMovesTitle(String name);
+
+  /// No description provided for @costsNoMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock changes yet. Count the material to start.'**
+  String get costsNoMoves;
+
+  /// No description provided for @costsMoveSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get costsMoveSale;
+
+  /// No description provided for @costsMoveSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split bill (given back)'**
+  String get costsMoveSplit;
+
+  /// No description provided for @costsMovePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get costsMovePurchase;
+
+  /// No description provided for @costsMoveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get costsMoveCount;
+
+  /// No description provided for @costsLossSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Your counts suggest a loss of {suggested}% (now {current}%).'**
+  String costsLossSuggestion(String suggested, String current);
+
+  /// No description provided for @costsLossUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get costsLossUse;
 }
 
 class _AppLocalizationsDelegate

@@ -10,9 +10,10 @@ import '../widgets/cafe_dialogs.dart';
 import '../widgets/tawla_ui.dart';
 import 'admin_costs_dialogs.dart';
 import 'admin_costs_screen.dart';
+import 'admin_costs_stock_dialogs.dart';
 
-/// Materials & Costs → Materials: what the owner buys, today's price of each, and every dated
-/// purchase behind it.
+/// Stock & Costs → Materials: what the owner buys, how much is left, today's price of each, and
+/// every dated purchase behind it.
 class CostsMaterialsTab extends StatelessWidget {
   const CostsMaterialsTab({super.key, required this.view});
 
@@ -113,6 +114,23 @@ class _MaterialRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(material.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: CafeColors.ink)),
+                  const SizedBox(height: 2),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        costStockText(context, material),
+                        style: TextStyle(
+                          fontWeight: material.tracksStock ? FontWeight.w700 : FontWeight.w400,
+                          color: !material.tracksStock ? TawlaTokens.muted : (material.isLow ? CafeColors.alert : CafeColors.ink),
+                        ),
+                      ),
+                      if (material.isLow) StatusBadge(l10n.costsStockLow, tone: BadgeTone.danger),
+                      if (material.lossPercent > 0)
+                        Text(l10n.costsLossShort(formatCostNumber(material.lossPercent)), style: const TextStyle(color: TawlaTokens.muted, fontSize: 13)),
+                    ],
+                  ),
                   if (last != null) ...[
                     const SizedBox(height: 2),
                     Text(
@@ -132,6 +150,16 @@ class _MaterialRow extends StatelessWidget {
                 l10n.costsPerUnit(money.format(price.unitPrice), costUnitLabel(context, material.priceUnit)),
                 style: const TextStyle(fontWeight: FontWeight.w700, color: CafeColors.ink),
               ),
+            IconButton(
+              tooltip: l10n.costsCountStock,
+              onPressed: () => showCostCountDialog(context, view: view, material: material),
+              icon: const Icon(Icons.fact_check_outlined),
+            ),
+            IconButton(
+              tooltip: l10n.costsStockHistory,
+              onPressed: () => showCostMovesDialog(context, view: view, material: material),
+              icon: const Icon(Icons.history),
+            ),
             IconButton(
               tooltip: l10n.costsAddPurchase,
               onPressed: () => showCostPurchaseDialog(context, view: view, material: material),

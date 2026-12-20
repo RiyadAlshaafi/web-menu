@@ -335,18 +335,16 @@ class _TawlaAppState extends State<TawlaApp> {
                 child: DeferredView(load: _loadAdminSales, builder: () => sales_ui.SalesLogScreen(refundedOnly: state.uri.queryParameters['status'] == 'refunded')),
               ),
             ),
-            GoRoute(
-              path: '/admin/stock',
-              pageBuilder: (_, state) => NoTransitionPage(
-                key: state.pageKey,
-                child: DeferredView(load: _loadAdmin, builder: () => admin_ui.AdminStockScreen()),
-              ),
-            ),
+            // Dish stock is the Dishes tab of Stock & Costs now.
+            GoRoute(path: '/admin/stock', redirect: (_, _) => '/admin/costs?tab=dishes'),
             GoRoute(
               path: '/admin/costs',
               pageBuilder: (_, state) => NoTransitionPage(
                 key: state.pageKey,
-                child: DeferredView(load: _loadAdmin, builder: () => admin_ui.AdminCostsScreen()),
+                child: DeferredView(
+                  load: _loadAdmin,
+                  builder: () => admin_ui.AdminCostsScreen(initialTab: state.uri.queryParameters['tab']),
+                ),
               ),
             ),
             GoRoute(

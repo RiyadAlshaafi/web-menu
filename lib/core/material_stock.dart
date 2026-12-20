@@ -106,3 +106,47 @@ class CostStockMove {
 
 /// The result of counting a material.
 typedef CostCountResult = ({double? expected, double? difference, String? error});
+
+/// Smallest amount of sales between counts that a loss % is suggested from: a few sales and one
+/// spilled bag would suggest a silly number.
+const _minSoldForSuggestion = 0.0001;
+
+/// The loss % that would have matched the owner's counts, or null until there are two counts
+/// with sales between them. [moves] are one material's moves (any order); sales already include
+/// [currentLoss], so they are taken back to the recipe amount first. A count above what was
+/// expected lowers the suggestion; it never goes below 0 or above 100.
+double? suggestLossPercent(List<CostStockMove> moves, double currentLoss) {
+  final sorted = [...moves]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  final firstCount = sorted.indexWhere((move) => move.kind == CostStockMoveKind.count && move.counted != null);
+  if (firstCount < 0) return null;
+  var sold = 0.0;
+  var lost = 0.0;
+  var soldSinceCount = 0.0;
+  var counts = 0;
+  for (final move in sorted.skip(firstCount + 1)) {
+    switch (move.kind) {
+      case CostStockMoveKind.sale:
+      case CostStockMoveKind.split:
+        soldSinceCount -= move.change;
+      case CostStockMoveKind.count:
+        final difference = move.difference;
+        if (difference == null) {
+          // Tracking started again: what came before no longer adds up.
+          sold = 0;
+          lost = 0;
+          counts = 0;
+        } else {
+          sold += soldSinceCount;
+          lost -= difference;
+          counts++;
+        }
+        soldSinceCount = 0;
+      case CostStockMoveKind.purchase:
+        break;
+    }
+  }
+  if (counts == 0 || sold < _minSoldForSuggestion) return null;
+  final recipe = sold / (1 + currentLoss / 100);
+  final percent = ((sold + lost) / recipe - 1) * 100;
+  return (percent.clamp(0, 100) * 10).roundToDouble() / 10;
+}

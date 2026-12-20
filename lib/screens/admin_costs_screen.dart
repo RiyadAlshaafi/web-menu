@@ -3,11 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/cost_calc.dart';
+import '../core/material_stock.dart';
 import '../core/money.dart';
 import '../core/sales_report.dart' show tripoliDay;
 import '../data/cost_repository.dart';
 import '../data/error_codes.dart';
 import '../data/profit_sales_source.dart';
+import '../features/app_feature.dart';
 import '../l10n/l10n_ext.dart';
 import '../models/models.dart';
 import '../state/cafe_store.dart';
@@ -17,12 +19,18 @@ import 'admin_costs_dialogs.dart';
 import 'admin_costs_fixed_tab.dart';
 import 'admin_costs_materials_tab.dart';
 import 'admin_costs_report_tab.dart';
+import 'admin_stock_screen.dart';
 
-/// Admin → Materials & Costs: the owner's materials and dated purchases, the Cost Calculator
-/// that prices one dish's recipe, monthly costs paid outside the till, and the Profit report.
-/// Owner-only; the server refuses these rows to cashier and waiter sessions.
+/// Admin → Stock & Costs: the owner's materials with their stock and dated purchases, the
+/// dishes counted one by one, the Cost Calculator that prices one dish's recipe, monthly costs
+/// paid outside the till, and the Profit report. Owner-only; the server refuses these rows to
+/// cashier and waiter sessions. With the Cost Calculator off it is the Dishes list alone; with
+/// dish Stock off there is no Dishes tab.
 class AdminCostsScreen extends StatefulWidget {
-  const AdminCostsScreen({super.key, this.repository, this.sales, this.today});
+  const AdminCostsScreen({super.key, this.repository, this.sales, this.today, this.initialTab});
+
+  /// The Dishes tab opens first for [dishesTab]; otherwise the Cost Calculator.
+  static const dishesTab = 'dishes';
 
   /// Where cost rows are read and saved; the café's server (or this PC offline) when null.
   /// Tests pass a fake.
@@ -34,6 +42,9 @@ class AdminCostsScreen extends StatefulWidget {
   /// Today's Tripoli date; the real one when null. Tests pass a fixed day.
   final DateTime? today;
 
+  /// Which tab opens first: [dishesTab], or null for the Cost Calculator.
+  final String? initialTab;
+
   @override
   State<AdminCostsScreen> createState() => _AdminCostsScreenState();
 }
@@ -41,13 +52,23 @@ class AdminCostsScreen extends StatefulWidget {
 /// One load of the owner's cost rows, and how the tabs save: [run] writes, reloads on success
 /// and shows any error. True when it worked.
 class CostsView {
-  const CostsView({required this.data, required this.prices, required this.today, required this.run, required this.sales});
+  const CostsView({
+    required this.data,
+    required this.prices,
+    required this.today,
+    required this.run,
+    required this.sales,
+    required this.loadMoves,
+  });
 
   final CostData data;
   final CostPriceBook prices;
   final DateTime today;
   final ProfitSalesSource sales;
   final Future<bool> Function(Future<String?> Function(CostRepository repo) write) run;
+
+  /// One material's latest stock changes, newest first.
+  final Future<({List<CostStockMove> moves, String? error})> Function(String materialId) loadMoves;
 
   List<CostMaterial> get materials => data.materials;
   List<CostRecipeLine> get lines => data.lines;
@@ -60,10 +81,17 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
   bool loading = true;
   String? loadError;
 
+  /// With the Cost Calculator off there is nothing to load: only the Dishes list shows.
+  bool get _costsOn => context.read<CafeStore>().features.allows(AppFeature.costCalculator);
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.repository != null || _costsOn) {
+      _load();
+    } else {
+      loading = false;
+    }
   }
 
   Future<void> _load() async {
@@ -98,6 +126,9 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final features = context.watch<CafeStore>().features;
+    final dishes = features.allows(AppFeature.stock);
+    if (widget.repository == null && !features.allows(AppFeature.costCalculator)) return const AdminStockScreen();
     if (loading) return const Center(child: CircularProgressIndicator());
     final error = loadError;
     final loaded = data;
@@ -125,10 +156,12 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
       today: widget.today ?? tripoliDay(DateTime.now()),
       run: _run,
       sales: sales,
+      loadMoves: repo.loadMoves,
     );
+    final opensDishes = dishes && widget.initialTab == AdminCostsScreen.dishesTab;
     return DefaultTabController(
-      length: 4,
-      initialIndex: 1,
+      length: dishes ? 5 : 4,
+      initialIndex: opensDishes ? 1 : (dishes ? 2 : 1),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
         child: Column(
@@ -139,6 +172,7 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
               tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(text: l10n.costsTabMaterials),
+                if (dishes) Tab(text: l10n.costsTabDishes),
                 Tab(text: l10n.costsTabCalculator),
                 Tab(text: l10n.costsTabMonthly),
                 Tab(text: l10n.costsTabReport),
@@ -149,6 +183,7 @@ class _AdminCostsScreenState extends State<AdminCostsScreen> {
               child: TabBarView(
                 children: [
                   CostsMaterialsTab(view: view),
+                  if (dishes) const AdminStockScreen(embedded: true),
                   _CalculatorTab(view: view),
                   CostsFixedTab(view: view),
                   CostsReportTab(view: view),

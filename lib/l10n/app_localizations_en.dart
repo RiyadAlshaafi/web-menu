@@ -3176,7 +3176,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t save the contact details. Check the connection and try again.';
 
   @override
-  String get navCosts => 'Materials & Costs';
+  String get navCosts => 'Stock & Costs';
 
   @override
   String get costsTabMaterials => 'Materials';
@@ -3773,4 +3773,108 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errPrestoSale =>
       'A Presto sale is paid by Presto; its method can’t be changed.';
+
+  @override
+  String get costsTabDishes => 'Dishes';
+
+  @override
+  String get costsLossPercent => 'Loss %';
+
+  @override
+  String get costsLowAt => 'Warn when below';
+
+  @override
+  String get costsLossHelp =>
+      'Loss % adds a little to each sale for spills and waste. Below the warning amount the material shows in red.';
+
+  @override
+  String get costsStockNotCounted => 'Stock not counted';
+
+  @override
+  String costsStockLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String get costsStockLow => 'Low';
+
+  @override
+  String costsLossShort(String percent) {
+    return 'Loss $percent%';
+  }
+
+  @override
+  String get costsCountStock => 'Count stock';
+
+  @override
+  String get costsStockHistory => 'Stock history';
+
+  @override
+  String costsCountTitle(String name) {
+    return 'Count $name';
+  }
+
+  @override
+  String get costsCountHelp =>
+      'Weigh or count what is there now and type it. Sales and purchases go on from this amount.';
+
+  @override
+  String costsCountExpected(String stock) {
+    return 'The app expects: $stock';
+  }
+
+  @override
+  String get costsCountAmount => 'How much is there now';
+
+  @override
+  String get costsStockStop => 'Stop counting';
+
+  @override
+  String get costsStockStopped => 'This material’s stock is no longer counted.';
+
+  @override
+  String get costsCountMatches => 'Counted. It matches what the app expected.';
+
+  @override
+  String costsCountDifference(
+    String expected,
+    String counted,
+    String gap,
+    String direction,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'less': 'less',
+      'other': 'more',
+    });
+    return 'Expected $expected, counted $counted: $gap $_temp0.';
+  }
+
+  @override
+  String costsMovesTitle(String name) {
+    return '$name: stock history';
+  }
+
+  @override
+  String get costsNoMoves =>
+      'No stock changes yet. Count the material to start.';
+
+  @override
+  String get costsMoveSale => 'Sold';
+
+  @override
+  String get costsMoveSplit => 'Split bill (given back)';
+
+  @override
+  String get costsMovePurchase => 'Purchase';
+
+  @override
+  String get costsMoveCount => 'Count';
+
+  @override
+  String costsLossSuggestion(String suggested, String current) {
+    return 'Your counts suggest a loss of $suggested% (now $current%).';
+  }
+
+  @override
+  String get costsLossUse => 'Use it';
 }
