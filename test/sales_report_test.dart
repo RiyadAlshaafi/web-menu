@@ -234,7 +234,7 @@ void main() {
       expect(lines, containsAll([l10n.reportEmpty, '${l10n.reportSales(0)} | 0.00', '${l10n.reportNet} | 0.00']));
     });
 
-    for (final (mm, width) in [(58, '161.5748'), (80, '226.77165')]) {
+    for (final (mm, width) in [(58, '136.06299'), (80, '204.09449')]) {
       test('is laid out for $mm mm paper', () async {
         final bytes = await slipPdf(
           reportSlip(report: _report(day, day), cafeName: 'Caffè Roma', rangeLabel: 'x', printedAt: DateTime.utc(2026), l10n: l10n, money: money),

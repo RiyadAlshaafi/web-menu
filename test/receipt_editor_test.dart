@@ -39,8 +39,8 @@ void main() {
     // Tests run off Windows: no printers, so the note says printing uses the print dialog.
     expect(find.text(l10n.receiptPaperWeb), findsOneWidget);
     expect(find.text(l10n.receiptPreviewBothWidths), findsOneWidget);
-    expect(find.text('preview slip-58 57mm'), findsOneWidget);
-    expect(find.text('preview slip-80 80mm'), findsOneWidget);
+    expect(find.text('preview slip-58 48mm'), findsOneWidget);
+    expect(find.text('preview slip-80 72mm'), findsOneWidget);
   });
 
   testWidgets('a change shows in the preview at once and is saved for the whole cafe', (tester) async {
@@ -70,7 +70,7 @@ void main() {
 
     await tapVisible(tester, find.widgetWithText(ChoiceChip, l10n.receiptPreviewKitchenOf('Bar')));
     expect(find.text(l10n.receiptKitchenFixed), findsOneWidget);
-    expect(find.text('preview slip-80 80mm'), findsOneWidget);
+    expect(find.text('preview slip-80 72mm'), findsOneWidget);
 
     builtPreviews.clear();
     await _pump(tester, _store()..features = FeatureSet.fromKeys(const ['tables', 'expenses']));
@@ -94,8 +94,8 @@ void main() {
 
     await tapVisible(tester, find.widgetWithText(ChoiceChip, l10n.receiptPreviewReport));
     expect(find.text(l10n.receiptPreviewBothWidths), findsOneWidget, reason: 'no cashier printer in tests');
-    expect(find.text('preview slip-58 57mm'), findsOneWidget);
-    expect(find.text('preview slip-80 80mm'), findsOneWidget);
+    expect(find.text('preview slip-58 48mm'), findsOneWidget);
+    expect(find.text('preview slip-80 72mm'), findsOneWidget);
   });
 
   testWidgets('the settings card opens the editor in its own window, and Close asks before dropping changes', (tester) async {

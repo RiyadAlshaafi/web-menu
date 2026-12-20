@@ -12,8 +12,21 @@ const paperWidthsMm = [58, 80];
 /// The width every printout had before widths could be picked.
 const defaultPaperMm = 80;
 
-/// The page of a thermal roll [paperMm] wide (58 mm paper prints about 48 mm, like a 57 mm roll).
-PdfPageFormat rollFormat(int paperMm) => paperMm == 58 ? PdfPageFormat.roll57 : PdfPageFormat.roll80;
+/// How wide the print head of a thermal printer is on a roll [paperMm] wide: 80 mm paper prints
+/// 72 mm, 58 mm paper prints 48 mm.
+const _printableMm = {58: 48.0, 80: 72.0};
+
+/// The edge kept clear on each side of a printout, in mm.
+const _edgeMm = 2.0;
+
+/// The page of a thermal roll [paperMm] wide: only as wide as the print head, with no fixed
+/// length. Thermal drivers (Xprinter and the like) take any page width and squeeze it onto the
+/// head, so a wider page (an 80 mm or A4 page) printed small.
+PdfPageFormat rollFormat(int paperMm) => PdfPageFormat(
+      (_printableMm[paperMm] ?? _printableMm[defaultPaperMm]!) * PdfPageFormat.mm,
+      double.infinity,
+      marginAll: _edgeMm * PdfPageFormat.mm,
+    );
 
 /// One line of a thermal printout (receipt, kitchen ticket, report). Each printout is built once
 /// as a list of these, and [slipPdf] draws that list for both the preview and the printer, so

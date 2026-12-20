@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 final l10n = lookupAppLocalizations(const Locale('en'));
 
-/// The page width a PDF was laid out for, in points (57 mm roll: 161.57; 80 mm roll: 226.77).
+/// The page width a PDF was laid out for, in points (58 mm roll prints 48 mm: 136.06; 80 mm roll prints 72 mm: 204.09).
 String _pageWidth(Uint8List bytes) {
   final text = String.fromCharCodes(bytes);
   final box = RegExp(r'/MediaBox\[0 0 ([0-9.]+)').firstMatch(text);
@@ -165,7 +165,7 @@ void main() {
       expect(texts.any((text) => text.startsWith(l10n.cashierServiceCharge('10'))), isFalse);
     });
 
-    for (final (mm, width) in [(58, '161.5748'), (80, '226.77165')]) {
+    for (final (mm, width) in [(58, '136.06299'), (80, '204.09449')]) {
       // The test cafe's logo is broken data: it is left off, and the receipt still prints.
       test('the receipt and the kitchen ticket are laid out for $mm mm paper', () async {
         final store = _store();
@@ -211,7 +211,7 @@ void main() {
       final payment = _payment();
       final report = await TillPrinters.printTakeout(store, payment, store.orders.single.lines, l10n);
       expect(report.result, KitchenPrintResult.printed);
-      expect(built, ['161.5748']);
+      expect(built, ['136.06299']);
     });
   });
 }

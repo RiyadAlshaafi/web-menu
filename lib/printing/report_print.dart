@@ -112,7 +112,7 @@ class ReportPrinter {
       return ReportOutput.printer;
     }
     final bytes = await slipPdf(lines, paperMm: defaultPaperMm);
-    await Printing.layoutPdf(name: name, onLayout: (_) async => bytes);
+    await Printing.layoutPdf(name: name, format: rollFormat(defaultPaperMm), onLayout: (_) async => bytes);
     return ReportOutput.preview;
   }
 }

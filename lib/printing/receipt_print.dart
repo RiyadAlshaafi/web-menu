@@ -168,6 +168,8 @@ Future<void> showReceiptPrint(CafeStore store, Payment payment, AppLocalizations
   final bytes = await receiptPdfBytes(store, payment, l10n);
   await Printing.layoutPdf(
     name: 'receipt-${store.receiptNumber(payment)}',
+    // The roll's page, not the default A4, which a thermal printer shrinks to fit.
+    format: rollFormat(defaultPaperMm),
     onLayout: (format) async => bytes,
   );
 }
