@@ -69,6 +69,41 @@ class ReportDish {
   final double total;
 }
 
+/// Presto (delivery app) sales in a report's range: how many, what they took after refunds, and
+/// what Presto keeps of them, each sale at the rate it was sold at.
+class ReportPresto {
+  const ReportPresto({required this.count, required this.total, required this.commission});
+
+  final int count;
+  final double total;
+  final double commission;
+
+  /// What the cafe gets from Presto.
+  double get payout => total - commission;
+
+  static const none = ReportPresto(count: 0, total: 0, commission: 0);
+
+  /// Worked out from [payments] (already in range): the kept Presto sales.
+  factory ReportPresto.ofPayments(Iterable<Payment> payments) {
+    final presto = payments.where((payment) => payment.isPresto && !payment.isVoided).toList();
+    return ReportPresto(
+      count: presto.length,
+      total: presto.fold(0, (sum, payment) => sum + payment.netTotal),
+      commission: (presto.fold<double>(0, (sum, payment) => sum + payment.prestoCommission) * 100).roundToDouble() / 100,
+    );
+  }
+
+  /// An admin_presto_report answer; null when it is not one.
+  static ReportPresto? fromJson(Object? json) {
+    if (json is! Map || json['ok'] != true) return null;
+    return ReportPresto(
+      count: (json['count'] as num?)?.toInt() ?? 0,
+      total: (json['total'] as num?)?.toDouble() ?? 0,
+      commission: (json['commission'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
 /// How many best and slow sellers the report lists.
 const reportTopDishes = 5;
 
@@ -94,6 +129,7 @@ class SalesReport {
     this.dishes,
     this.refundCount = 0,
     this.refundTotal = 0,
+    this.presto = ReportPresto.none,
   });
 
   final DateTime from;
@@ -109,12 +145,20 @@ class SalesReport {
   final int refundCount;
   final double refundTotal;
 
+  /// The Presto sales among [salesTotal]; none when Presto was never used.
+  final ReportPresto presto;
+
   /// Dishes sold, the most sold first; null when the server could not say (older server), so
   /// the report leaves best and slow sellers out instead of calling every dish unsold.
   final List<ReportDish>? dishes;
 
   /// The same report with [dishes].
-  SalesReport withDishes(List<ReportDish>? dishes) => SalesReport(
+  SalesReport withDishes(List<ReportDish>? dishes) => _copy(dishes: dishes, presto: presto);
+
+  /// The same report with [presto].
+  SalesReport withPresto(ReportPresto presto) => _copy(dishes: dishes, presto: presto);
+
+  SalesReport _copy({required List<ReportDish>? dishes, required ReportPresto presto}) => SalesReport(
         from: from,
         to: to,
         salesCount: salesCount,
@@ -126,6 +170,7 @@ class SalesReport {
         dishes: dishes,
         refundCount: refundCount,
         refundTotal: refundTotal,
+        presto: presto,
       );
 
   /// The [count] most sold dishes.
@@ -147,8 +192,8 @@ class SalesReport {
 
   double get expensesTotal => expenses.fold(0, (sum, group) => sum + group.total);
 
-  /// Sales minus expenses, for the whole cafe.
-  double get net => salesTotal - expensesTotal;
+  /// Sales minus expenses and what Presto kept, for the whole cafe.
+  double get net => salesTotal - expensesTotal - presto.commission;
 
   bool get isEmpty => salesCount == 0 && voidCount == 0 && expenses.isEmpty;
 
@@ -300,6 +345,7 @@ class SalesReport {
       methods: methods.values.toList()..sort((a, b) => b.total.compareTo(a.total)),
       expenses: groups.values.toList()..sort((a, b) => b.total.compareTo(a.total)),
       dishes: orders == null ? null : dishesSold(orders, kept),
+      presto: ReportPresto.ofPayments(kept),
     );
   }
 

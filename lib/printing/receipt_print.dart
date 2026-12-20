@@ -29,6 +29,7 @@ class ReceiptData {
     required this.method,
     this.refunded = 0,
     this.voidReason,
+    this.presto = false,
   });
 
   final String receiptNumber;
@@ -51,6 +52,9 @@ class ReceiptData {
   /// Set for a voided sale, which prints with a VOID banner and the reason.
   final String? voidReason;
 
+  /// A Presto (delivery app) sale: the receipt says Presto where it says Takeout.
+  final bool presto;
+
   factory ReceiptData.ofSale(CafeStore store, Payment payment) {
     final row = saleLedgerRow(store, payment);
     final charged = row.lines.fold<double>(0, (sum, line) => sum + line.total);
@@ -71,6 +75,7 @@ class ReceiptData {
       refunded: payment.refundedTotal,
       method: store.paymentLabel(payment),
       voidReason: payment.isVoided ? (payment.voidReason ?? '') : null,
+      presto: payment.isPresto,
     );
   }
 
@@ -125,7 +130,7 @@ List<SlipLine> receiptSlip(CafeStore store, ReceiptData data, AppLocalizations l
     SlipText('${l10n.salesReceiptNo} ${data.receiptNumber}'),
     if (look.showOrderNumber) SlipText(l10n.cashierOrderNumber(data.orderNumber)),
     if (look.showDate) SlipText(formatTripoliDateTime(data.paidAt)),
-    if (look.showTable) SlipText(data.takeout ? l10n.serviceTakeout : l10n.cashierTableShort(data.tableNumber)),
+    if (look.showTable) SlipText(data.presto ? l10n.navPresto : data.takeout ? l10n.serviceTakeout : l10n.cashierTableShort(data.tableNumber)),
     if (look.showCashier && data.cashierName.isNotEmpty) SlipText(l10n.receiptCashierLine(data.cashierName)),
     const SlipDivider(),
     for (final line in data.lines) ...[

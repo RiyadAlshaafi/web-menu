@@ -821,7 +821,51 @@ class AppDatabase {
       'guestMenuLayout': restaurant['guest_menu_layout'] as String? ?? 'list',
       'receiptSettings': restaurant['receipt_settings'] is Map ? Map<String, dynamic>.from(restaurant['receipt_settings'] as Map) : <String, dynamic>{},
       'contactInfo': await _loadContactInfo(id),
+      ...await _loadPresto(id),
     };
+  }
+
+  /// Presto (delivery app) settings, read on their own so a database without the presto_delivery
+  /// migration still loads the cafe, with Presto off.
+  Future<Map<String, dynamic>> _loadPresto(String id) async {
+    try {
+      final row = await client!
+          .from('restaurants')
+          .select('presto_enabled, presto_rate, presto_payment_type_id')
+          .eq('id', id)
+          .maybeSingle();
+      _hasPrestoColumns = row != null;
+      return {
+        'prestoEnabled': row?['presto_enabled'] as bool? ?? false,
+        'prestoRate': (row?['presto_rate'] as num?)?.toDouble() ?? 0,
+        'prestoPaymentTypeId': row?['presto_payment_type_id'] as String?,
+      };
+    } on PostgrestException catch (error, stackTrace) {
+      _hasPrestoColumns = false;
+      reportError('load presto settings', error, stackTrace);
+      return const {'prestoEnabled': false, 'prestoRate': 0.0};
+    }
+  }
+
+  /// Whether the database has the Presto columns (the presto_delivery migration). Until then
+  /// dishes are saved without a Presto price and Presto cannot be turned on.
+  bool _hasPrestoColumns = false;
+  bool get hasPresto => isLocal || _hasPrestoColumns;
+
+  /// Turns Presto on or off and sets its cut ([rate] 0.15 for 15%).
+  Future<String?> writePresto({required bool enabled, required double rate}) async {
+    if (rate < 0 || rate >= 1) return ErrorCodes.failed;
+    if (!isLocal) {
+      if (client == null || restaurantId == null) return ErrorCodes.notConfigured;
+      try {
+        await client!.from('restaurants').update({'presto_enabled': enabled, 'presto_rate': rate}).eq('id', restaurantId!);
+      } on PostgrestException catch (error) {
+        return _errorCode(error);
+      }
+    }
+    _cafe = {..._cafe, 'prestoEnabled': enabled, 'prestoRate': rate};
+    _saveLocalSettingsIfLocal();
+    return null;
   }
 
   /// Read on its own so a database without the cafe_contact_info migration still loads the cafe.
@@ -978,7 +1022,7 @@ class AppDatabase {
           ? Future<dynamic>.value(null)
           : liveOnly
           ? client!.from('menu_items').select(
-              'id, name_it, name_en, description, price, category_id, image_url, available, sold_out, featured, sort_order, discount_percent, discount_applied, options, stock_qty',
+              'id, name_it, name_en, description, price, category_id, image_url, available, sold_out, featured, sort_order, discount_percent, discount_applied, options, stock_qty${_hasPrestoColumns ? ', presto_price' : ''}',
             )
           : client!.from('menu_items').select(),
       // Only carts that hold something; empty carts outnumber them and
@@ -1068,6 +1112,7 @@ class AppDatabase {
               discountApplied: row['discount_applied'] as bool? ?? false,
               options: parseJsonList(row['options'], DishOption.fromJson),
               stockQty: (row['stock_qty'] as num?)?.toInt(),
+              prestoPrice: (row['presto_price'] as num?)?.toDouble(),
             ),
           )
           .toList();
@@ -1304,6 +1349,7 @@ class AppDatabase {
       voidReason: row['void_reason'] as String?,
       splitGroup: row['split_group'] as String?,
       reissueOf: row['reissue_of'] as String?,
+      prestoRate: (row['presto_rate'] as num?)?.toDouble(),
       changes: history,
       refunds: PaymentRefund.listFrom(row['refunds']),
     );
@@ -1970,6 +2016,8 @@ class AppDatabase {
         'discount_percent': item.discountPercent,
         'discount_applied': item.discountApplied,
         'options': item.options.map((option) => option.toJson()).toList(),
+        // Only once the database has the column, so an older database still saves dishes.
+        if (_hasPrestoColumns) 'presto_price': item.prestoPrice,
       });
     }
     if (rows.isNotEmpty) await client!.from('menu_items').upsert(rows);
@@ -2155,13 +2203,26 @@ class AppDatabase {
       final params = {'p_from': _reportDay(from), 'p_to': _reportDay(to)};
       final raw = await client!.rpc('admin_sales_report', params: params);
       if (raw is Map && raw['ok'] == true) {
-        final report = SalesReport.fromJson(Map<String, dynamic>.from(raw));
-        return (report: withDishes ? report.withDishes(await _dishSales(params)) : report, error: null);
+        var report = SalesReport.fromJson(Map<String, dynamic>.from(raw));
+        if (withDishes) report = report.withDishes(await _dishSales(params));
+        if (_hasPrestoColumns) report = report.withPresto(await _prestoSales(params));
+        return (report: report, error: null);
       }
       return (report: null, error: ErrorCodes.failed);
     } catch (error, stackTrace) {
       reportError('admin_sales_report', error, stackTrace);
       return (report: null, error: _errorCode(error));
+    }
+  }
+
+  /// The Presto sales of a report range (admin_presto_report). None when the server can't say,
+  /// so the report still opens.
+  Future<ReportPresto> _prestoSales(Map<String, dynamic> params) async {
+    try {
+      return ReportPresto.fromJson(await client!.rpc('admin_presto_report', params: params)) ?? ReportPresto.none;
+    } on PostgrestException catch (error, stackTrace) {
+      reportError('admin_presto_report', error, stackTrace);
+      return ReportPresto.none;
     }
   }
 
@@ -2211,8 +2272,9 @@ class AppDatabase {
     String? paymentTypeId, {
     String? clientId,
     String? reissueOf,
+    bool presto = false,
   }) async {
-    if (isLocal) return _localQuickTakeout(lines, paymentTypeId, reissueOf: reissueOf);
+    if (isLocal) return _localQuickTakeout(lines, paymentTypeId, reissueOf: reissueOf, presto: presto);
     if (client == null) return ErrorCodes.notConfigured;
     _applyHeaders();
     try {
@@ -2226,6 +2288,8 @@ class AppDatabase {
           'p_payment_type_id': paymentTypeId,
           'p_client_id': ?clientId,
           'p_reissue_of': ?reissueOf,
+          // Sent only for Presto, so a normal sale still works before the presto migration.
+          if (presto) 'p_channel': 'presto',
         },
       );
       final result = Map<String, dynamic>.from(raw as Map);

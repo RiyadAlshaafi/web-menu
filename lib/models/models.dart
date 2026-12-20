@@ -184,6 +184,7 @@ class MenuItem {
     this.discountApplied = false,
     this.options = const [],
     this.stockQty,
+    this.prestoPrice,
   });
 
   final String id;
@@ -206,6 +207,12 @@ class MenuItem {
   /// How many are left to sell; null means no limit. At 0 the dish is sold out.
   int? stockQty;
 
+  /// The price on Presto (the delivery app); null means the normal [price].
+  double? prestoPrice;
+
+  /// What a Presto sale charges: the Presto price, or the normal price. No dish discount.
+  double get prestoSalePrice => prestoPrice ?? price;
+
   bool get hasStockLimit => stockQty != null;
 
   /// Whether one more can go on a ticket that already holds [inTicket] of this dish.
@@ -220,21 +227,22 @@ class MenuItem {
 
   /// Change detection without embedding the photo bytes.
   String get syncKey =>
-      '$id|$nameIt|$nameEn|${description.hashCode}|$price|$categoryId|$available|$soldOut|$featured|$sortOrder|$discountPercent|$discountApplied|${imageUrl.length}:${imageUrl.hashCode}|${options.map((option) => option.syncKey).join(';')}|$stockQty';
+      '$id|$nameIt|$nameEn|${description.hashCode}|$price|$categoryId|$available|$soldOut|$featured|$sortOrder|$discountPercent|$discountApplied|${imageUrl.length}:${imageUrl.hashCode}|${options.map((option) => option.syncKey).join(';')}|$stockQty|$prestoPrice';
 
   Set<String> get defaultOnIds => {for (final option in options) if (option.defaultOn) option.id};
 
   /// A line of this dish with [onIds] turned on (the defaults when null). Extras
-  /// are added at full price on top of the discounted dish price.
-  OrderLine lineWith({required String locale, Set<String>? onIds, int qty = 1}) {
+  /// are added at full price on top of the discounted dish price, or on top of the Presto price
+  /// when [presto].
+  OrderLine lineWith({required String locale, Set<String>? onIds, int qty = 1, bool presto = false}) {
     final choices = onIds == null ? const <LineChoice>[] : choicesFor(options, onIds);
     final extra = choicesExtra(choices);
     return OrderLine(
       menuItemId: id,
       name: displayName(locale),
       qty: qty,
-      unitPrice: salePrice + extra,
-      listUnitPrice: price + extra,
+      unitPrice: (presto ? prestoSalePrice : salePrice) + extra,
+      listUnitPrice: (presto ? prestoSalePrice : price) + extra,
       choices: choices,
     );
   }
@@ -259,6 +267,7 @@ class MenuItem {
     discountApplied: json['discountApplied'] as bool? ?? false,
     options: parseJsonList(json['options'], DishOption.fromJson),
     stockQty: (json['stockQty'] as num?)?.toInt(),
+    prestoPrice: (json['prestoPrice'] as num?)?.toDouble(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -277,6 +286,7 @@ class MenuItem {
     'discountApplied': discountApplied,
     'options': options.map((option) => option.toJson()).toList(),
     if (stockQty != null) 'stockQty': stockQty,
+    if (prestoPrice != null) 'prestoPrice': prestoPrice,
   };
 }
 
@@ -692,6 +702,7 @@ class Payment {
     this.voidReason,
     this.splitGroup,
     this.reissueOf,
+    this.prestoRate,
     List<PaymentMethodChange>? changes,
     List<PaymentRefund>? refunds,
   })  : changes = changes ?? [],
@@ -727,6 +738,19 @@ class Payment {
 
   /// The voided sale this one re-rang, keeping its order number.
   final String? reissueOf;
+
+  /// Set on a Presto (delivery app) sale: the cut Presto took when it was sold, 0.15 for 15%.
+  final double? prestoRate;
+
+  bool get isPresto => prestoRate != null;
+
+  /// What Presto keeps of this sale: what was paid, less refunds, times its rate. 0 otherwise.
+  double get prestoCommission {
+    final rate = prestoRate;
+    if (rate == null || isVoided) return 0;
+    return (netTotal * rate * 100).roundToDouble() / 100;
+  }
+
   final List<PaymentMethodChange> changes;
 
   /// Dishes given back after the sale, oldest first.
@@ -767,6 +791,7 @@ class Payment {
     voidReason: json['voidReason'] as String?,
     splitGroup: json['splitGroup'] as String?,
     reissueOf: json['reissueOf'] as String?,
+    prestoRate: (json['prestoRate'] as num?)?.toDouble(),
     refunds: PaymentRefund.listFrom(json['refunds']),
   );
 
@@ -795,6 +820,7 @@ class Payment {
     'voidReason': voidReason,
     'splitGroup': splitGroup,
     'reissueOf': reissueOf,
+    if (prestoRate != null) 'prestoRate': prestoRate,
     'changes': changes.map((change) => change.toJson()).toList(),
     'refunds': refunds.map((refund) => refund.toJson()).toList(),
   };

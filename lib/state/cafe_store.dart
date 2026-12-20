@@ -70,6 +70,9 @@ class CafeStore extends ChangeNotifier {
   /// The quick takeout ticket being built; kept here so leaving the screen does not lose it.
   final takeoutTicket = <OrderLine>[];
 
+  /// The Presto ticket being built, kept apart from takeout so its prices never mix.
+  final prestoTicket = <OrderLine>[];
+
   /// The voided sale the takeout ticket is re-ringing under its order number, if any.
   Payment? takeoutReissue;
   Map<String, CartState> carts = {};
@@ -1013,6 +1016,7 @@ class CafeStore extends ChangeNotifier {
     currentShift = null;
     pinBuffer = '';
     takeoutTicket.clear();
+    prestoTicket.clear();
     takeoutReissue = null;
     db.cashierToken = null;
     if (db.isLocal) {

@@ -173,7 +173,7 @@ class _TawlaAppState extends State<TawlaApp> {
           return '/login';
         }
         if (widget.store.offlineLook && path.startsWith('/pos') &&
-            path != '/pos/takeout' && path != '/pos/shifts' && path != '/pos' &&
+            path != '/pos/takeout' && path != '/pos/presto' && path != '/pos/shifts' && path != '/pos' &&
             path != '/pos/tables' && !path.startsWith('/pos/tables/')) {
           return '/pos/takeout';
         }
@@ -235,6 +235,13 @@ class _TawlaAppState extends State<TawlaApp> {
               pageBuilder: (_, state) => NoTransitionPage(
                 key: state.pageKey,
                 child: DeferredView(load: _loadCashier, builder: () => cashier_ui.QuickTakeoutScreen()),
+              ),
+            ),
+            GoRoute(
+              path: '/pos/presto',
+              pageBuilder: (_, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: DeferredView(load: _loadCashier, builder: () => cashier_ui.QuickTakeoutScreen(presto: true)),
               ),
             ),
             GoRoute(
@@ -468,7 +475,7 @@ class CafeMoveScreen extends StatelessWidget {
                   l10n.cafeMoveUploads(store.movePendingUploads, store.moveFailedUploads),
                   textAlign: TextAlign.center,
                 ),
-                if (store.db.cafeMoveState == 'preparing' && store.takeoutTicket.isNotEmpty) ...[
+                if (store.db.cafeMoveState == 'preparing' && (store.takeoutTicket.isNotEmpty || store.prestoTicket.isNotEmpty)) ...[
                   const SizedBox(height: 12),
                   TextButton(
                     onPressed: () async {

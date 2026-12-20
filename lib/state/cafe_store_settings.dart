@@ -101,6 +101,32 @@ extension CafeStoreSettings on CafeStore {
     return percent == percent.roundToDouble() ? '${percent.round()}' : percent.toStringAsFixed(1);
   }
 
+  /// Whether this till sells on Presto (the delivery app): the setup ticked it and the admin
+  /// turned it on.
+  bool get prestoEnabled => allows(AppFeature.presto) && cafe['prestoEnabled'] == true;
+
+  /// The cut Presto takes, 0.15 for 15%, whether or not Presto is on.
+  double get prestoRate => (cafe['prestoRate'] as num?)?.toDouble() ?? 0;
+
+  /// The payment type Presto sales are paid with, once the first one was sold.
+  String? get prestoPaymentTypeId => db.cafe['prestoPaymentTypeId'] as String?;
+
+  /// Whether the database can hold Presto (its migration is applied, or the local database).
+  bool get prestoReady => db.hasPresto;
+
+  /// The Presto percent for labels: "15", "12.5".
+  String get prestoPercentLabel {
+    final percent = prestoRate * 100;
+    return percent == percent.roundToDouble() ? '${percent.round()}' : percent.toStringAsFixed(1);
+  }
+
+  Future<String?> setPresto({required bool enabled, required double rate}) async {
+    final error = await db.writePresto(enabled: enabled, rate: rate);
+    if (error == null) cafe = db.cafe;
+    notifyListeners();
+    return error;
+  }
+
   Future<void> setServiceChargeRate(double rate) async {
     cafe = {...cafe, 'serviceChargeRate': rate};
     notifyListeners();

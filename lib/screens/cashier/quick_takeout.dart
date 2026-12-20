@@ -1,7 +1,11 @@
 part of '../cashier_screens.dart';
 
+/// The takeout counter. With [presto] it is the Presto (delivery app) counter: Presto prices,
+/// its own ticket, paid by Presto, and no re-ringing of a voided sale.
 class QuickTakeoutScreen extends StatefulWidget {
-  const QuickTakeoutScreen({super.key});
+  const QuickTakeoutScreen({super.key, this.presto = false});
+
+  final bool presto;
 
   @override
   State<QuickTakeoutScreen> createState() => _QuickTakeoutScreenState();
@@ -9,7 +13,7 @@ class QuickTakeoutScreen extends StatefulWidget {
 
 class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
   final search = TextEditingController();
-  late final lines = context.read<CafeStore>().takeoutTicket;
+  late final lines = widget.presto ? context.read<CafeStore>().prestoTicket : context.read<CafeStore>().takeoutTicket;
   String? categoryId;
   String? paymentTypeId;
   var paying = false;
@@ -37,7 +41,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
     final existing = lines.where((line) => line.menuItemId == item.id && line.choices.isEmpty);
     setState(() {
       if (existing.isEmpty) {
-        lines.add(item.lineWith(locale: store.locale));
+        lines.add(item.lineWith(locale: store.locale, presto: widget.presto));
       } else {
         existing.first.qty += 1;
       }
@@ -55,7 +59,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
       money: store.currency.format,
     );
     if (on == null || !mounted || !item.canSellMore(_inTicket(item.id))) return;
-    final line = item.lineWith(locale: store.locale, onIds: on);
+    final line = item.lineWith(locale: store.locale, onIds: on, presto: widget.presto);
     setState(() {
       final twin = lines.where((other) => other.mergeKey == line.mergeKey);
       if (twin.isEmpty) {
@@ -77,7 +81,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
       money: store.currency.format,
     );
     if (on == null || !mounted) return;
-    setState(() => replaceLineChoices(lines, line, item.lineWith(locale: store.locale, onIds: on, qty: line.qty)));
+    setState(() => replaceLineChoices(lines, line, item.lineWith(locale: store.locale, onIds: on, qty: line.qty, presto: widget.presto)));
   }
 
   Future<void> _pay(CafeStore store) async {
@@ -89,8 +93,9 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
       lines: [
         for (final line in lines) line.withQty(line.qty),
       ],
-      paymentTypeId: paymentTypeId ?? (store.enabledPaymentTypes.isEmpty ? null : store.enabledPaymentTypes.first.id),
-      reissueOf: store.takeoutReissue?.id,
+      paymentTypeId: widget.presto ? null : paymentTypeId ?? (store.enabledPaymentTypes.isEmpty ? null : store.enabledPaymentTypes.first.id),
+      reissueOf: widget.presto ? null : store.takeoutReissue?.id,
+      presto: widget.presto,
     );
     if (!mounted) return;
     setState(() => paying = false);
@@ -118,7 +123,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
       }
     }
     setState(lines.clear);
-    store.cancelReissue();
+    if (!widget.presto) store.cancelReissue();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.quickTakeoutPaid)));
   }
 
@@ -138,7 +143,8 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final categoryNames = {for (final category in store.categories) category.id: category.label(store.locale)};
 
-    final reissue = store.takeoutReissue;
+    final presto = widget.presto;
+    final reissue = presto ? null : store.takeoutReissue;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
       child: Column(
@@ -249,7 +255,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
                             name: item.displayName(store.locale),
                             description: item.description,
                             imageUrl: item.imageUrl,
-                            price: store.currency.format(item.salePrice),
+                            price: store.currency.format(presto ? item.prestoSalePrice : item.salePrice),
                             count: inTicket,
                             enabled: item.available && !item.soldOut && item.canSellMore(inTicket),
                             onTap: () => _add(store, item),
@@ -267,9 +273,9 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
                     children: [
                       Row(
                         children: [
-                          PanelTitle(context.l10n.navQuickTakeout, size: 18),
+                          PanelTitle(presto ? context.l10n.navPresto : context.l10n.navQuickTakeout, size: 18),
                           const SizedBox(width: 8),
-                          StatusBadge(context.l10n.serviceTakeout, tone: BadgeTone.navy),
+                          StatusBadge(presto ? context.l10n.prestoCutBadge(store.prestoPercentLabel) : context.l10n.serviceTakeout, tone: BadgeTone.navy),
                           const Spacer(),
                           if (lines.isNotEmpty)
                             Text(
@@ -321,7 +327,8 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
                               ),
                       ),
                       // With no payment types set up there is nothing to pick, so no empty box is shown.
-                      if (store.enabledPaymentTypes.isNotEmpty) ...[
+                      // Presto pays for its own sales, so there is nothing to pick there.
+                      if (!presto && store.enabledPaymentTypes.isNotEmpty) ...[
                         EyebrowLabel(context.l10n.payTypeLabel),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
@@ -347,7 +354,7 @@ class _QuickTakeoutScreenState extends State<QuickTakeoutScreen> {
                       SizedBox(
                         height: 56,
                         child: FilledButton(
-                          onPressed: lines.isEmpty || paying ? null : () => _pay(store),
+                          onPressed: lines.isEmpty || paying || (presto && !store.prestoEnabled) ? null : () => _pay(store),
                           style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                           child: Text(
                               lines.isEmpty ? context.l10n.quickTakeoutPay : context.l10n.quickTakeoutPayAmount(store.currency.format(total)),

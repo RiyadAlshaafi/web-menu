@@ -86,6 +86,7 @@ loud -d "$DB" -f supabase/tests/shared_receipt_sequence_test.sql
 loud -d "$DB" -f supabase/tests/material_costs_test.sql
 loud -d "$DB" -f supabase/tests/cost_profit_test.sql
 loud -d "$DB" -f supabase/tests/cost_wage_source_test.sql
+loud -d "$DB" -f supabase/tests/presto_delivery_test.sql
 
 echo "== Rollbacks undo their migration, and the migration applies again afterwards"
 for down in supabase/rollbacks/*.down.sql; do
@@ -127,6 +128,7 @@ loud -d "$DB" -f supabase/tests/shared_receipt_sequence_test.sql
 loud -d "$DB" -f supabase/tests/material_costs_test.sql
 loud -d "$DB" -f supabase/tests/cost_profit_test.sql
 loud -d "$DB" -f supabase/tests/cost_wage_source_test.sql
+loud -d "$DB" -f supabase/tests/presto_delivery_test.sql
 
 quiet -d postgres -c "drop database if exists $DB"
 echo "== All database checks passed"

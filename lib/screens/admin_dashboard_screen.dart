@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/ledger.dart';
+import '../core/sales_report.dart';
 import '../core/money.dart';
 import '../l10n/l10n_ext.dart';
 import '../models/models.dart';
@@ -58,6 +59,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final expenses = expenseLedgerRows(store, from: window.from, to: window.to);
     final salesTotal = sales.fold<double>(0, (sum, row) => sum + row.total);
     final expensesTotal = expenses.fold<double>(0, (sum, row) => sum + row.amount);
+    final presto = ReportPresto.ofPayments(sales.map((row) => row.payment));
     final recentSales = saleLedgerRows(store);
     final recentExpenses = expenseLedgerRows(store);
     // Whole sales given back and sales with a dish given back, newest refund first.
@@ -111,10 +113,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               FigureCard(
                 label: context.l10n.summaryNet,
-                value: store.currency.format(salesTotal - expensesTotal),
-                caption: context.l10n.dashboardNetCaption,
+                value: store.currency.format(salesTotal - expensesTotal - presto.commission),
+                caption: presto.count == 0 ? context.l10n.dashboardNetCaption : context.l10n.dashboardNetCaptionPresto,
                 dark: true,
               ),
+              if (presto.count > 0)
+                FigureCard(
+                  label: context.l10n.navPresto,
+                  dot: CafeColors.terracotta,
+                  value: store.currency.format(presto.payout),
+                  caption: context.l10n.prestoDashboardCaption(store.currency.format(presto.total), store.currency.format(presto.commission)),
+                ),
             ];
             if (constraints.maxWidth < 720) {
               return Column(children: [for (final card in cards) Padding(padding: const EdgeInsets.only(bottom: 16), child: card)]);
@@ -128,6 +137,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Expanded(child: cards[1]),
                   const SizedBox(width: 16),
                   Expanded(child: cards[2]),
+                  if (cards.length > 3) ...[const SizedBox(width: 16), Expanded(child: cards[3])],
                 ],
               ),
             );
@@ -349,7 +359,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _saleRow(BuildContext context, CafeStore store, SaleLedgerRow row) {
     final header = CafeSurfaces.of(context).header;
-    final place = row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
+    final place = row.payment.isPresto ? context.l10n.navPresto : row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
     return _listRow(
       lead: _tile(
         Text(row.takeout ? 'TO' : 'T-${row.tableNumber}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: header)),
@@ -367,7 +377,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _refundRow(BuildContext context, CafeStore store, SaleLedgerRow row) {
     final payment = row.payment;
-    final place = row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
+    final place = row.payment.isPresto ? context.l10n.navPresto : row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
     return _listRow(
       lead: _tile(const Icon(Icons.undo, size: 18, color: CafeColors.alert), const Color(0xFFFBE4E1)),
       title: context.l10n.salesReceiptLine(store.receiptNumber(payment)),

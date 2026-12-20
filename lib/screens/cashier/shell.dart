@@ -29,13 +29,14 @@ class CashierShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Rebuild the rail only when what it shows changes, not on every store tick.
-    final view = context.select<CafeStore, ({String initials, String? name, int tables, int occupied, int alerts, String? sales, bool offline, bool disconnected})>((store) {
+    final view = context.select<CafeStore, ({String initials, String? name, int tables, int occupied, int alerts, String? sales, bool offline, bool disconnected, bool presto})>((store) {
       final staff = store.currentCashier;
       final dining = store.diningTables;
       final sales = store.currentShift?.cashSales ?? store.openShift?.cashSales ?? 0;
       return (
         offline: store.offlineLook,
         disconnected: store.isOffline,
+        presto: store.prestoEnabled,
         initials: staff?.initials ?? 'C',
         name: staff?.name ?? (store.offlineSession ? context.l10n.offlineUnassigned : null),
         tables: dining.length,
@@ -68,7 +69,8 @@ class CashierShell extends StatelessWidget {
                     SyncStatusStrip(disconnected: view.disconnected, compact: compact),
                     const SizedBox(height: 14),
                     for (final item in waiter ? AppSections.waiter : AppSections.visible(AppSections.cashier, store.features))
-                      if (!view.offline || const ['/pos/takeout', '/pos/shifts', '/pos/tables', '/pos'].contains(item.path))
+                      if ((!view.offline || const ['/pos/takeout', '/pos/presto', '/pos/shifts', '/pos/tables', '/pos'].contains(item.path)) &&
+                          (item.path != '/pos/presto' || view.presto))
                       ShellNavItem(
                         section: item,
                         active: item.matches(location),

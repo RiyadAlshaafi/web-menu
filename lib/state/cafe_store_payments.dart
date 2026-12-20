@@ -33,8 +33,10 @@ extension CafeStorePayments on CafeStore {
         : match.first.label(locale);
   }
 
-  /// A sale paid in cash: no payment type (the default), or a type named Cash.
+  /// A sale paid in cash: no payment type (the default), or a type named Cash. Presto pays for
+  /// its own sales, so they never are.
   bool isCashSale(Payment payment) {
+    if (payment.isPresto) return false;
     final id = payment.paymentTypeId;
     if (id == null || id.isEmpty) return true;
     final type = paymentTypes.where((item) => item.id == id).firstOrNull;
@@ -50,7 +52,8 @@ extension CafeStorePayments on CafeStore {
 
   /// Types a cashier can pick. Without the payment-types feature only cash (or the first type) is offered.
   List<PaymentType> get enabledPaymentTypes {
-    final usable = paymentTypes.where((type) => type.enabled && !type.archived).toList()
+    final presto = prestoPaymentTypeId;
+    final usable = paymentTypes.where((type) => type.enabled && !type.archived && type.id != presto).toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     if (usable.isEmpty || allows(AppFeature.paymentTypes)) return usable;
     final cash = usable.where((type) => type.nameEn.toLowerCase() == 'cash');
@@ -193,6 +196,7 @@ extension CafeStorePayments on CafeStore {
           (payment) =>
               payment.shiftId == shift.id &&
               !payment.isVoided &&
+              !payment.isPresto &&
               (payment.paymentTypeId == null ||
                   cashIds.contains(payment.paymentTypeId)),
         )
@@ -361,7 +365,7 @@ extension CafeStorePayments on CafeStore {
   /// Whether [payment] can be rung again under its order number: voided today, by this cashier,
   /// with its dishes loaded, and not re-rung already.
   bool canReissue(Payment payment) {
-    if (!payment.isVoided || payment.shiftOrderNumber == null || currentCashier == null) return false;
+    if (!payment.isVoided || payment.isPresto || payment.shiftOrderNumber == null || currentCashier == null) return false;
     if (formatTripoliDate(payment.paidAt) != formatTripoliDate(DateTime.now())) return false;
     if (payments.any((p) => p.reissueOf == payment.id)) return false;
     return saleLines(payment).isNotEmpty;

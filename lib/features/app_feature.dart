@@ -69,7 +69,10 @@ enum AppFeature {
   /// The receipts and printouts editor in Settings.
   receiptEditor('receipt_editor', worksOffline: true, addedLater: true),
   /// Owner-only Materials & Costs: material prices from purchases and each dish's material cost.
-  costCalculator('cost_calculator', worksOffline: true, addedLater: true);
+  costCalculator('cost_calculator', worksOffline: true, addedLater: true),
+  /// Presto (the delivery app): its own takeout section with Presto prices; Presto's cut is set in
+  /// Settings and shown in the reports. Its sales stay out of the cash drawer.
+  presto('presto', worksOffline: true, addedLater: true);
 
   const AppFeature(this.key, {this.worksOffline = false, this.addedLater = false, this.standard = false});
 

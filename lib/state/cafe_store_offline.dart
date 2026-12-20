@@ -281,13 +281,14 @@ extension CafeStoreOffline on CafeStore {
     required Cashier? cashier,
     required CashShift shift,
     String? reissueOf,
+    bool presto = false,
   }) async {
     final sync = offline!;
     final id = Secrets.id();
     // Online, the server numbers the sale from the same live counters as table bills, so
     // takeout and tables share one sequence. Reserved numbers are only for offline sales.
     if (sync.online) {
-      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id, reissueOf: reissueOf);
+      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id, reissueOf: reissueOf, presto: presto);
       if (error == null) {
         await syncFromDisk();
         return null;
@@ -304,7 +305,7 @@ extension CafeStoreOffline on CafeStore {
     if (number == null) {
       if (!sync.online) return l10n.offlineNoNumbers;
       // Online but no numbers could be reserved: fall back to the plain online sale.
-      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id);
+      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, clientId: id, presto: presto);
       if (error != null) return error;
       await syncFromDisk();
       return null;
@@ -323,6 +324,7 @@ extension CafeStoreOffline on CafeStore {
       orderId: id,
       paymentId: id,
       paidAt: paidAt,
+      prestoRate: presto ? prestoRate : null,
     );
     if (error != null) return error;
     final type = paymentTypes.where((t) => t.id == paymentTypeId).firstOrNull;
@@ -334,8 +336,8 @@ extension CafeStoreOffline on CafeStore {
       tableId: base.tableId,
       isTakeout: true,
       cashierName: cashier?.name ?? l10n.offlineUnassigned,
-      paymentTypeNameEn: type?.nameEn,
-      paymentTypeNameAr: type?.nameAr,
+      paymentTypeNameEn: type?.nameEn ?? (presto ? 'Presto' : null),
+      paymentTypeNameAr: type?.nameAr ?? (presto ? 'بريستو' : null),
       totalDue: base.totalDue,
       cashReceived: base.totalDue,
       changeDue: 0,
@@ -348,6 +350,7 @@ extension CafeStoreOffline on CafeStore {
       monthlyOrderNumber: reserved.monthly,
       shiftDisplayNumber: reserved.day == null ? null : label(reserved.day!),
       monthlyDisplayNumber: label(reserved.monthly),
+      prestoRate: base.prestoRate,
     );
     final order = localOrders.single
       ..yearMonth = reserved.yearMonth
@@ -378,6 +381,8 @@ extension CafeStoreOffline on CafeStore {
           'p_monthly_no': reserved.monthly,
           'p_day_key': reserved.dayKey,
           'p_day_no': reserved.day,
+          // Only on a Presto sale, so normal sales still upload before the presto migration.
+          if (presto) 'p_channel': 'presto',
         },
         'local': {'order': order.toJson(), 'payment': payment.toJson()},
       },

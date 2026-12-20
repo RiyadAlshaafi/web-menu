@@ -288,7 +288,7 @@ class _SalesLogScreenState extends State<SalesLogScreen> {
           child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: end ? TextAlign.end : TextAlign.start, style: style),
         );
     final totalStyle = body.copyWith(fontWeight: FontWeight.w800, color: CafeSurfaces.of(context).header);
-    final table = row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
+    final table = row.payment.isPresto ? context.l10n.navPresto : row.takeout ? context.l10n.serviceTakeout : context.l10n.adminTableNumber(row.tableNumber);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Row(
@@ -409,7 +409,7 @@ class _SalesLogScreenState extends State<SalesLogScreen> {
                   children: [
                     Text(context.l10n.cashierOrderNumber(live.orderNumber(current.shiftOrderNumber)), style: const TextStyle(color: CafeColors.inkMuted, fontSize: 13)),
                     Text(formatTripoliDateTime(current.paidAt)),
-                    Text('${context.l10n.salesColTable}: ${row.takeout ? context.l10n.serviceTakeout : row.tableNumber}'),
+                    Text('${context.l10n.salesColTable}: ${row.payment.isPresto ? context.l10n.navPresto : row.takeout ? context.l10n.serviceTakeout : row.tableNumber}'),
                     Text('${context.l10n.salesColCashier}: ${row.cashierName}'),
                     const SizedBox(height: 8),
                     if (row.lines.isEmpty)
@@ -429,7 +429,7 @@ class _SalesLogScreenState extends State<SalesLogScreen> {
                     Text('${context.l10n.salesColDiscount}: ${live.currency.format(row.discount)}'),
                     Text('${context.l10n.salesColTotal}: ${live.currency.format(row.total)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     Text('${context.l10n.salesColMethod}: ${live.paymentLabel(current)}'),
-                    if (choices.isNotEmpty && !current.isVoided)
+                    if (choices.isNotEmpty && !current.isVoided && !current.isPresto)
                       DropdownButton<String>(
                         value: choices.contains(current.paymentTypeId) ? current.paymentTypeId : null,
                         items: choices.map((id) => DropdownMenuItem(value: id, child: Text(live.typeName(id)))).toList(),

@@ -311,6 +311,22 @@ extension AppDatabaseLocal on AppDatabase {
     return null;
   }
 
+  /// The cafe's Presto payment type, made on the first Presto sale like the server does: off, so
+  /// no cashier picks it for a normal sale.
+  String _localPrestoPaymentType() {
+    final saved = _cafe['prestoPaymentTypeId'] as String?;
+    if (saved != null && _paymentTypes.any((type) => type.id == saved)) return saved;
+    // A type the owner already named Presto is taken over and switched off, as on the server.
+    final named = _paymentTypes.where((type) => !type.archived && type.nameEn.trim().toLowerCase() == 'presto').firstOrNull;
+    final type = named == null
+        ? PaymentType(id: Secrets.id(), nameEn: 'Presto', nameAr: 'بريستو', enabled: false, sortOrder: 900)
+        : PaymentType(id: named.id, nameEn: named.nameEn, nameAr: named.nameAr, enabled: false, sortOrder: named.sortOrder);
+    _paymentTypes = [for (final other in _paymentTypes) if (other.id != type.id) other, type];
+    _cafe = {..._cafe, 'prestoPaymentTypeId': type.id};
+    _saveLocalCatalog();
+    return type.id;
+  }
+
   String? _localSavePaymentType(PaymentType type) {
     _paymentTypes = [for (final t in _paymentTypes) t.id == type.id ? type : t];
     _saveLocalCatalog();
@@ -371,15 +387,22 @@ extension AppDatabaseLocal on AppDatabase {
   /// A paid takeout sale, numbered like the server does (monthly receipt number, shared daily
   /// order number, both in Tripoli time) and added to the shift's totals.
   /// [reissueOf] re-rings a sale voided today under its order number, with a new receipt number.
-  String? _localQuickTakeout(List<OrderLine> lines, String? paymentTypeId, {String? reissueOf}) {
+  String? _localQuickTakeout(List<OrderLine> lines, String? paymentTypeId, {String? reissueOf, bool presto = false}) {
     final cashierId = localCashierId;
     final shift = _localOpenShift;
     if (cashierId == null || shift == null) return 'sign in as a cashier first';
+    double? prestoRate;
+    if (presto) {
+      if (_cafe['prestoEnabled'] != true) return 'presto is off';
+      if (reissueOf != null) return 'cannot reissue';
+      prestoRate = (_cafe['prestoRate'] as num?)?.toDouble() ?? 0;
+      paymentTypeId = _localPrestoPaymentType();
+    }
     int? keptDay;
     if (reissueOf != null) {
       final source = _payments.where((p) => p.id == reissueOf).firstOrNull;
       final today = _tripoliKey(DateTime.now().toUtc(), withDay: true);
-      if (source == null || !source.isVoided || source.shiftOrderNumber == null) return 'cannot reissue';
+      if (source == null || !source.isVoided || source.isPresto || source.shiftOrderNumber == null) return 'cannot reissue';
       if (_tripoliKey(source.paidAt, withDay: true) != today) return 'cannot reissue';
       if (_payments.any((p) => p.reissueOf == source.id)) return 'already reissued';
       keptDay = source.shiftOrderNumber;
@@ -398,6 +421,7 @@ extension AppDatabaseLocal on AppDatabase {
       orderId: id,
       paymentId: id,
       paidAt: paidAt,
+      prestoRate: prestoRate,
     );
     if (error != null) return error;
     final yymm = _tripoliKey(paidAt, withDay: false);
@@ -432,6 +456,7 @@ extension AppDatabaseLocal on AppDatabase {
         shiftDisplayNumber: formatSaleNumber(yymm, day),
         monthlyDisplayNumber: formatSaleNumber(yymm, month),
         reissueOf: reissueOf,
+        prestoRate: base.prestoRate,
       );
       shift
         ..cashSales += payment.totalDue
@@ -490,6 +515,7 @@ extension AppDatabaseLocal on AppDatabase {
   String? _localChangePaymentType(String paymentId, String typeId) {
     final payment = _payments.where((p) => p.id == paymentId).firstOrNull;
     if (payment == null) return 'not_found';
+    if (payment.isPresto || typeId == _cafe['prestoPaymentTypeId']) return 'presto sale';
     final type = _paymentTypes.where((t) => t.id == typeId).firstOrNull;
     final changed = Payment(
       id: payment.id,
@@ -516,6 +542,7 @@ extension AppDatabaseLocal on AppDatabase {
       voidReason: payment.voidReason,
       splitGroup: payment.splitGroup,
       reissueOf: payment.reissueOf,
+      prestoRate: payment.prestoRate,
       refunds: payment.refunds,
       changes: [
         ...payment.changes,

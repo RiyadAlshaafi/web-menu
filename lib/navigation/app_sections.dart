@@ -115,6 +115,14 @@ class AppSections {
       crumbOf: (l) => l.navQuickTakeout,
       icon: Icons.work_outline,
     ),
+    // Shown only once the admin turns Presto on in Settings (the shell checks that).
+    AppSection(
+      path: '/pos/presto',
+      feature: AppFeature.presto,
+      labelOf: (l) => l.navPresto,
+      crumbOf: (l) => l.navPresto,
+      icon: Icons.delivery_dining_outlined,
+    ),
     AppSection(
       path: '/pos',
       // The alerts screen comes with tables: bill requests, guest calls and waiter orders.

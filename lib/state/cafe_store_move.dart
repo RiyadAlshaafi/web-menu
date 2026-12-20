@@ -82,6 +82,7 @@ extension CafeStoreMove on CafeStore {
           _pendingWrites > 0 ||
           _takeoutBusy ||
           takeoutTicket.isNotEmpty ||
+          prestoTicket.isNotEmpty ||
           sync?.flushing == true;
       final status = await db.callRpc('cafe_move_status', {
         'p_restaurant_id': id,
@@ -118,6 +119,7 @@ extension CafeStoreMove on CafeStore {
   Future<void> clearUnsentCafeMoveTicket() async {
     if (db.cafeMoveState != 'preparing' || db.cafeMoveBlock != null) return;
     takeoutTicket.clear();
+    prestoTicket.clear();
     if (!_moveDisposed) notifyListeners();
     await checkCafeMove();
   }

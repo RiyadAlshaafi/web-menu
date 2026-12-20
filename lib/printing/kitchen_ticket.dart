@@ -246,7 +246,7 @@ class TillPrinters {
         compact: compact,
         l10n: l10n,
         number: payment.shiftOrderNumber == null ? '' : store.orderNumber(payment.shiftOrderNumber),
-        where: l10n.serviceTakeout,
+        where: payment.isPresto ? l10n.navPresto : l10n.serviceTakeout,
         kitchen: group.kitchen?.name,
         added: false,
         at: payment.paidAt,

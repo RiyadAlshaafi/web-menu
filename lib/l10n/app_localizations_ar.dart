@@ -3681,4 +3681,73 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get costsReportWagesNotChosen =>
       'الأجور: لم يتم الاختيار بعد، لذا تُحسب مصروفات الأجور وبنود الأجور الشهرية معًا كما كان. اختر تلقائي أو يدوي في التكاليف الشهرية.';
+
+  @override
+  String get navPresto => 'بريستو';
+
+  @override
+  String prestoCutBadge(String percent) {
+    return 'بريستو $percent%';
+  }
+
+  @override
+  String get prestoTitle => 'توصيل بريستو';
+
+  @override
+  String get prestoHint =>
+      'عند التشغيل يظهر للكاشير قسم بريستو بأسعار بريستو. مبيعات بريستو تدفعها بريستو ولا تدخل درج النقود. النسبة هي ما تأخذه بريستو، وكل بيع يحتفظ بالنسبة التي بيع بها.';
+
+  @override
+  String get prestoNotReady =>
+      'بريستو يحتاج تحديث قاعدة البيانات أولاً. اطلب من البائع تطبيقه.';
+
+  @override
+  String get prestoPercent => 'نسبة بريستو';
+
+  @override
+  String get prestoSaved => 'تم حفظ بريستو.';
+
+  @override
+  String get prestoSaveFailed => 'لم يتم الحفظ. حاول مرة أخرى.';
+
+  @override
+  String prestoInvalid(String max) {
+    return 'أدخل نسبة من 0 إلى $max.';
+  }
+
+  @override
+  String get prestoPriceLabel => 'سعر بريستو';
+
+  @override
+  String get prestoPriceHint => 'فارغ: نفس السعر';
+
+  @override
+  String get prestoPriceInvalid => 'أدخل سعر بريستو أو اتركه فارغاً.';
+
+  @override
+  String prestoDashboardCaption(String total, String cut) {
+    return 'المبيعات $total، أخذت بريستو $cut';
+  }
+
+  @override
+  String get dashboardNetCaptionPresto =>
+      'المبيعات ناقص المصروفات ونسبة بريستو';
+
+  @override
+  String reportPrestoSales(int count) {
+    return 'مبيعات بريستو ($count)';
+  }
+
+  @override
+  String get reportPrestoCut => 'نسبة بريستو';
+
+  @override
+  String get reportPrestoPayout => 'المستحق من بريستو';
+
+  @override
+  String get errPrestoOff => 'بريستو متوقف. يشغّله المدير من الإعدادات.';
+
+  @override
+  String get errPrestoSale =>
+      'بيع بريستو تدفعه بريستو؛ لا يمكن تغيير طريقة دفعه.';
 }

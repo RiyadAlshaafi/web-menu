@@ -46,6 +46,12 @@ List<SlipLine> reportSlip({
     const SlipGap(4),
     SlipPair(l10n.reportVoids(report.voidCount), money(report.voidTotal)),
     if (report.refundCount > 0) SlipPair(l10n.reportRefunds(report.refundCount), money(report.refundTotal)),
+    if (report.presto.count > 0) ...[
+      const SlipDivider(),
+      SlipPair(l10n.reportPrestoSales(report.presto.count), money(report.presto.total), bold: true),
+      SlipPair('  ${l10n.reportPrestoCut}', '-${money(report.presto.commission)}'),
+      SlipPair('  ${l10n.reportPrestoPayout}', money(report.presto.payout)),
+    ],
     const SlipDivider(),
     SlipPair(l10n.reportExpenses, money(report.expensesTotal), bold: true),
     if (report.expenses.isNotEmpty) ...[

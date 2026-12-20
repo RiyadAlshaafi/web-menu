@@ -73,8 +73,8 @@ Type: files; Name: "{app}\admin_reset.json"
 // be replaced without internet on the till. Setup holds no key: it can't make a ticket itself.
 // The setup lists big features, then small ones. Standard features are always on and not listed.
 const
-  FeatureCount = 18;
-  BigCount = 8;
+  FeatureCount = 19;
+  BigCount = 9;
   StandardKeys = '"reports", "expenses", "payment_types"';
   SlotCount = 8;
 
@@ -341,6 +341,7 @@ begin
     'menu_design': Result := 'Menu design (how guests see the menu; needs QR ordering)';
     'receipt_editor': Result := 'Receipts & printouts';
     'cost_calculator': Result := 'Cost Calculator (material prices and dish costs, owner only)';
+    'presto': Result := 'Presto delivery (its own prices and commission)';
     'move_tables': Result := 'Merge & move tables (needs Tables)';
     'dish_toggle': Result := 'Cashier dishes on/off';
     'service_charge': Result := 'Service charge on dine-in bills (needs Tables)';
@@ -469,7 +470,8 @@ function AddedLater(Key: String): Boolean;
 begin
   Result := (Key = 'stock') or (Key = 'kitchen_printer') or (Key = 'dish_choices') or (Key = 'waiter_phones') or
     (Key = 'cash_drawer') or (Key = 'move_tables') or (Key = 'service_charge') or (Key = 'languages') or
-    (Key = 'takeout_layout') or (Key = 'menu_design') or (Key = 'receipt_editor') or (Key = 'cost_calculator');
+    (Key = 'takeout_layout') or (Key = 'menu_design') or (Key = 'receipt_editor') or (Key = 'cost_calculator') or
+    (Key = 'presto');
 end;
 
 // Ticked when there is no saved choice yet, otherwise as saved. Only the "features" part counts as
@@ -601,16 +603,17 @@ begin
   FeatureKeys[5] := 'kitchen_printer';
   FeatureKeys[6] := 'dish_choices';
   FeatureKeys[7] := 'cost_calculator';
-  FeatureKeys[8] := 'branding';
-  FeatureKeys[9] := 'languages';
-  FeatureKeys[10] := 'location_check';
-  FeatureKeys[11] := 'takeout_layout';
-  FeatureKeys[12] := 'menu_design';
-  FeatureKeys[13] := 'receipt_editor';
-  FeatureKeys[14] := 'move_tables';
-  FeatureKeys[15] := 'dish_toggle';
-  FeatureKeys[16] := 'service_charge';
-  FeatureKeys[17] := 'cash_drawer';
+  FeatureKeys[8] := 'presto';
+  FeatureKeys[9] := 'branding';
+  FeatureKeys[10] := 'languages';
+  FeatureKeys[11] := 'location_check';
+  FeatureKeys[12] := 'takeout_layout';
+  FeatureKeys[13] := 'menu_design';
+  FeatureKeys[14] := 'receipt_editor';
+  FeatureKeys[15] := 'move_tables';
+  FeatureKeys[16] := 'dish_toggle';
+  FeatureKeys[17] := 'service_charge';
+  FeatureKeys[18] := 'cash_drawer';
 
   // Already installed when the exe is in the install folder, or when Windows has this app's
   // uninstall entry (a till installed to another folder, or whose exe was moved).

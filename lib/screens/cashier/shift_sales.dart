@@ -265,7 +265,9 @@ class _CashierShiftsScreenState extends State<CashierShiftsScreen> {
   }
 
   Widget _paymentLedgerRow(BuildContext context, CafeStore store, Payment payment, {bool compact = false}) {
-    final place = payment.isTakeout || store.paymentIsTakeout(payment) ? context.l10n.serviceTakeout : context.l10n.cashierTableNumber(payment.tableNumber);
+    final place = payment.isPresto
+        ? context.l10n.navPresto
+        : payment.isTakeout || store.paymentIsTakeout(payment) ? context.l10n.serviceTakeout : context.l10n.cashierTableNumber(payment.tableNumber);
     final parts = store.splitParts(payment);
     final split = parts.length > 1
         ? '  ·  ${context.l10n.splitPartLabel(parts.indexWhere((p) => p.id == payment.id) + 1, parts.length)}'

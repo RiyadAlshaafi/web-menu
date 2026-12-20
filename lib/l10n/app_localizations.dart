@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -6499,6 +6496,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wages: not chosen yet, so wage expenses and Wages monthly costs both count, as before. Choose Automatic or Manual in Monthly costs.'**
   String get costsReportWagesNotChosen;
+
+  /// No description provided for @navPresto.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto'**
+  String get navPresto;
+
+  /// No description provided for @prestoCutBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto {percent}%'**
+  String prestoCutBadge(String percent);
+
+  /// No description provided for @prestoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto delivery'**
+  String get prestoTitle;
+
+  /// No description provided for @prestoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On, the cashier gets a Presto section with the Presto prices. Presto sales are paid by Presto and stay out of the cash drawer. The percent is what Presto keeps; each sale keeps the percent it was sold at.'**
+  String get prestoHint;
+
+  /// No description provided for @prestoNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto needs a database update first. Ask the seller to apply it.'**
+  String get prestoNotReady;
+
+  /// No description provided for @prestoPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto cut'**
+  String get prestoPercent;
+
+  /// No description provided for @prestoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto saved.'**
+  String get prestoSaved;
+
+  /// No description provided for @prestoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. Try again.'**
+  String get prestoSaveFailed;
+
+  /// No description provided for @prestoInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percent from 0 to {max}.'**
+  String prestoInvalid(String max);
+
+  /// No description provided for @prestoPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRESTO PRICE'**
+  String get prestoPriceLabel;
+
+  /// No description provided for @prestoPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: same as the price'**
+  String get prestoPriceHint;
+
+  /// No description provided for @prestoPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a Presto price, or leave it empty.'**
+  String get prestoPriceInvalid;
+
+  /// No description provided for @prestoDashboardCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales {total}, Presto kept {cut}'**
+  String prestoDashboardCaption(String total, String cut);
+
+  /// No description provided for @dashboardNetCaptionPresto.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales minus expenses and Presto’s cut'**
+  String get dashboardNetCaptionPresto;
+
+  /// No description provided for @reportPrestoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto sales ({count})'**
+  String reportPrestoSales(int count);
+
+  /// No description provided for @reportPrestoCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto kept'**
+  String get reportPrestoCut;
+
+  /// No description provided for @reportPrestoPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'You get from Presto'**
+  String get reportPrestoPayout;
+
+  /// No description provided for @errPrestoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Presto is off. The admin turns it on in Settings.'**
+  String get errPrestoOff;
+
+  /// No description provided for @errPrestoSale.
+  ///
+  /// In en, this message translates to:
+  /// **'A Presto sale is paid by Presto; its method can’t be changed.'**
+  String get errPrestoSale;
 }
 
 class _AppLocalizationsDelegate

@@ -2,7 +2,7 @@ import '../data/error_codes.dart';
 import '../models/models.dart';
 
 /// Records one paid takeout sale. Takeout is a label on the order and receipt, not a
-/// table. Does not reuse an open order. Service is not added.
+/// table. Does not reuse an open order. Service is not added. [prestoRate] marks a Presto sale.
 String? applyQuickTakeout({
   required List<CafeOrder> orders,
   required List<Payment> payments,
@@ -13,6 +13,7 @@ String? applyQuickTakeout({
   required String orderId,
   required String paymentId,
   DateTime? paidAt,
+  double? prestoRate,
 }) {
   final ticket = [
     for (final line in lines)
@@ -56,6 +57,7 @@ String? applyQuickTakeout({
       shiftId: shiftId,
       paidAt: when,
       paymentTypeId: paymentTypeId,
+      prestoRate: prestoRate,
     ),
   );
   return null;

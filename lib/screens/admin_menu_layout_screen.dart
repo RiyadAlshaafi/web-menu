@@ -554,6 +554,9 @@ class _DishCard extends StatelessWidget {
   }
 }
 
+/// Longer than a dialog's fade-out, so its text fields outlive it.
+const _dialogCloseTime = Duration(milliseconds: 400);
+
 Future<void> showAddDishDialog(
   BuildContext context,
   CafeStore store, {
@@ -570,6 +573,9 @@ Future<void> showAddDishDialog(
   final nameAr = TextEditingController(text: existing?.nameIt ?? '');
   final nameEn = TextEditingController(text: existing?.nameEn ?? '');
   final price = TextEditingController(text: existing == null ? '' : existing.price.toStringAsFixed(2));
+  // Empty means the dish sells at its normal price on Presto too.
+  final prestoPrice = TextEditingController(text: existing?.prestoPrice?.toStringAsFixed(2) ?? '');
+  final showPresto = store.allows(AppFeature.presto) && store.prestoReady;
   var image = existing?.imageUrl ?? '';
   var options = existing?.options ?? const <DishOption>[];
   var selectedCategory = categoryId ?? existing?.categoryId ?? store.orderedCategories.first.id;
@@ -655,6 +661,20 @@ Future<void> showAddDishDialog(
                         fillColor: Color(0xFFFBF6F0),
                       ),
                     ),
+                    if (showPresto) ...[
+                      const SizedBox(height: 16),
+                      Text(context.l10n.prestoPriceLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: prestoPrice,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          prefixText: Localizations.localeOf(context).languageCode == 'ar' ? 'د.ل  ' : 'LYD  ',
+                          hintText: context.l10n.prestoPriceHint,
+                          fillColor: const Color(0xFFFBF6F0),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Text(context.l10n.layoutDishPictureLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                     const SizedBox(height: 8),
@@ -737,6 +757,14 @@ Future<void> showAddDishDialog(
                               );
                               return;
                             }
+                            final prestoText = prestoPrice.text.trim().replaceAll(',', '.');
+                            final prestoValue = double.tryParse(prestoText);
+                            if (showPresto && prestoText.isNotEmpty && (prestoValue == null || prestoValue < 0)) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(context.l10n.prestoPriceInvalid)),
+                              );
+                              return;
+                            }
                             final italian = arabic;
                             final item = existing ??
                                 MenuItem(
@@ -753,6 +781,7 @@ Future<void> showAddDishDialog(
                               ..imageUrl = image
                               ..categoryId = selectedCategory
                               ..options = options;
+                            if (showPresto) item.prestoPrice = prestoText.isEmpty ? null : prestoValue;
                             Navigator.pop(context, item);
                           },
                           icon: const Icon(Icons.add, size: 16),
@@ -774,17 +803,16 @@ Future<void> showAddDishDialog(
       );
     },
   );
-  if (saved == null) {
+  // The dialog still draws its fields while it fades out, so they are disposed once it is gone.
+  Future<void>.delayed(_dialogCloseTime, () {
     nameAr.dispose();
     nameEn.dispose();
     price.dispose();
-    return;
-  }
+    prestoPrice.dispose();
+  });
+  if (saved == null) return;
   final host = context;
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    nameAr.dispose();
-    nameEn.dispose();
-    price.dispose();
     if (!host.mounted) return;
     try {
       await store.saveMenuItem(saved);

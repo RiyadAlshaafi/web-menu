@@ -262,13 +262,20 @@ extension CafeStoreOrders on CafeStore {
 
   /// Sells [lines] as a paid takeout. [reissueOf] re-rings a sale voided today under its order
   /// number (online and on the local database only; an offline sale takes a new number).
+  /// [presto] sells it on Presto: paid by Presto at the Presto prices, never re-rung.
   Future<String?> checkoutTakeout({
     required List<OrderLine> lines,
     String? paymentTypeId,
     String? reissueOf,
+    bool presto = false,
   }) async {
     if (_takeoutBusy) return 'in_flight';
     if (lines.isEmpty) return l10n.cashierExpenseInvalid;
+    if (presto && !prestoEnabled) return 'presto is off';
+    if (presto) {
+      paymentTypeId = prestoPaymentTypeId;
+      reissueOf = null;
+    }
     final cashier = currentCashier;
     var shift = currentShift ?? openShift;
     // After a shift was closed on this device, the next sale opens a new one here too.
@@ -305,6 +312,7 @@ extension CafeStoreOrders on CafeStore {
             cashier: cashier,
             shift: shift,
             reissueOf: reissueOf,
+            presto: presto,
           );
         } catch (error, stackTrace) {
           // e.g. the local file is full or locked: tell the cashier instead of leaving Pay stuck.
@@ -324,11 +332,12 @@ extension CafeStoreOrders on CafeStore {
           shiftId: shift.id,
           orderId: 'takeout-$stamp',
           paymentId: 'pay-$stamp',
+          prestoRate: presto ? prestoRate : null,
         );
         notifyListeners();
         return error;
       }
-      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, reissueOf: reissueOf);
+      final error = await db.quickTakeoutReceipt(ticket, paymentTypeId, reissueOf: reissueOf, presto: presto);
       if (error != null) return error;
       await syncFromDisk();
       return null;

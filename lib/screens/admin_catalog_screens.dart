@@ -16,6 +16,7 @@ import 'admin_contact_card.dart';
 import 'admin_feedback_card.dart';
 import 'admin_printers_kitchens_card.dart';
 import 'admin_receipt_editor.dart';
+import 'admin_presto_card.dart';
 import 'admin_service_charge_card.dart';
 
 class AdminCategoriesScreen extends StatefulWidget {
@@ -413,7 +414,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       // Local mode has no guest QR menu, so menuDesign is never allowed there.
       (store.allows(AppFeature.receiptEditor) ? const ReceiptEditorCard() : null, store.allows(AppFeature.menuDesign) ? const GuestMenuLayoutCard() : null),
       // Contact details live on the guest QR menu too, so they follow the same switch.
-      (null, store.allows(AppFeature.menuDesign) ? const ContactInfoCard() : null),
+      (store.allows(AppFeature.presto) ? const PrestoCard() : null, store.allows(AppFeature.menuDesign) ? const ContactInfoCard() : null),
     ];
     final left = [for (final (card, _) in rows) ?card];
     final right = [for (final (_, card) in rows) ?card];

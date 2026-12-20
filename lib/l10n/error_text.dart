@@ -28,7 +28,10 @@ extension ErrorText on AppLocalizations {
         return errSignInAsCashier;
       case 'cannot reissue':
       case 'already reissued':
-        return reissueNotAllowed;
+        return reissueNotAllowed;      case 'presto is off':
+        return errPrestoOff;
+      case 'presto sale':
+        return errPrestoSale;
     }
     // Other server answers are English fallback sentences; in Arabic show
     // a translated general message rather than English text.

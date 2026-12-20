@@ -44,7 +44,7 @@ Future<Uint8List> salesLogPdf(CafeStore store, List<SaleLedgerRow> rows, AppLoca
           store.receiptNumber(row.payment),
           store.orderNumber(row.payment.shiftOrderNumber),
           formatTripoliDateTime(row.payment.paidAt),
-          row.takeout ? l10n.serviceTakeout : row.tableNumber,
+          row.payment.isPresto ? l10n.navPresto : row.takeout ? l10n.serviceTakeout : row.tableNumber,
           row.cashierName,
           '${row.itemCount}',
           store.currency.format(row.subtotal),

@@ -3703,4 +3703,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get costsReportWagesNotChosen =>
       'Wages: not chosen yet, so wage expenses and Wages monthly costs both count, as before. Choose Automatic or Manual in Monthly costs.';
+
+  @override
+  String get navPresto => 'Presto';
+
+  @override
+  String prestoCutBadge(String percent) {
+    return 'Presto $percent%';
+  }
+
+  @override
+  String get prestoTitle => 'Presto delivery';
+
+  @override
+  String get prestoHint =>
+      'On, the cashier gets a Presto section with the Presto prices. Presto sales are paid by Presto and stay out of the cash drawer. The percent is what Presto keeps; each sale keeps the percent it was sold at.';
+
+  @override
+  String get prestoNotReady =>
+      'Presto needs a database update first. Ask the seller to apply it.';
+
+  @override
+  String get prestoPercent => 'Presto cut';
+
+  @override
+  String get prestoSaved => 'Presto saved.';
+
+  @override
+  String get prestoSaveFailed => 'Not saved. Try again.';
+
+  @override
+  String prestoInvalid(String max) {
+    return 'Enter a percent from 0 to $max.';
+  }
+
+  @override
+  String get prestoPriceLabel => 'PRESTO PRICE';
+
+  @override
+  String get prestoPriceHint => 'Empty: same as the price';
+
+  @override
+  String get prestoPriceInvalid => 'Enter a Presto price, or leave it empty.';
+
+  @override
+  String prestoDashboardCaption(String total, String cut) {
+    return 'Sales $total, Presto kept $cut';
+  }
+
+  @override
+  String get dashboardNetCaptionPresto =>
+      'Sales minus expenses and Presto’s cut';
+
+  @override
+  String reportPrestoSales(int count) {
+    return 'Presto sales ($count)';
+  }
+
+  @override
+  String get reportPrestoCut => 'Presto kept';
+
+  @override
+  String get reportPrestoPayout => 'You get from Presto';
+
+  @override
+  String get errPrestoOff =>
+      'Presto is off. The admin turns it on in Settings.';
+
+  @override
+  String get errPrestoSale =>
+      'A Presto sale is paid by Presto; its method can’t be changed.';
 }

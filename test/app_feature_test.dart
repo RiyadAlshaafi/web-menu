@@ -170,6 +170,7 @@ void main() {
       AppFeature.takeoutLayout,
       AppFeature.receiptEditor,
       AppFeature.costCalculator,
+      AppFeature.presto,
     ]);
     expect(AppFeature.offeredIn(InstallMode.online), AppFeature.values);
   });
