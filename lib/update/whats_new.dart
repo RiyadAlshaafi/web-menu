@@ -17,6 +17,30 @@ class ReleaseNotes {
 /// The notes of each version that has any, by version and then language. Add the next version's
 /// notes here before its release; a version without notes shows no popup.
 const Map<String, Map<String, ReleaseNotes>> releaseNotes = {
+  '2.9.18': {
+    'en': ReleaseNotes(
+      added: [
+        'Stock & Costs in one place: each sale now uses up the materials in its recipe, plus a loss % for spills and waste',
+        'Count a material any time: see what the app expected and what you counted, and get a suggested loss %',
+        'A material turns red with "Low" when it drops under the amount you choose; the till keeps selling',
+        "Presto delivery: its own section with Presto prices, and Presto's commission shown in the reports",
+        "The guest menu follows the phone's light or dark setting",
+      ],
+      fixed: [
+        'Receipts and reports now print across the full width of 80 mm thermal printers',
+      ],
+    ),
+    'ar': ReleaseNotes(
+      added: [
+        'المخزون والتكاليف في مكان واحد: كل بيع يخصم المواد التي في وصفته، مع نسبة هدر للانسكاب والتلف',
+        'عُدّ أي مادة في أي وقت: ترى ما توقعه التطبيق وما عددته، ويقترح عليك نسبة الهدر',
+        'تظهر المادة بالأحمر مع "منخفض" عندما تنزل تحت الكمية التي تختارها، والكاشير يستمر في البيع',
+        'توصيل بريستو: قسم خاص بأسعار بريستو، وعمولة بريستو تظهر في التقارير',
+        'منيو الزبائن يتبع الوضع الفاتح أو الداكن في الهاتف',
+      ],
+      fixed: ['الإيصالات والتقارير تُطبع الآن بعرض ورق الطابعات الحرارية 80 مم كاملاً'],
+    ),
+  },
   '2.9.17': {
     'en': ReleaseNotes(
       added: [
