@@ -1,6 +1,7 @@
 -- Undoes 20261203120000_material_costs.sql. Deletes every saved material and recipe line, and puts
 -- cafe_move_inventory back to the version from 20261203110000_cafe_move_fixes.sql.
--- Purchases (20261204100000) point at materials, so they go too.
+-- Purchases (20261204100000) and stock moves (20261220120000) point at materials, so they go too.
+drop table if exists public.cost_stock_moves;
 drop table if exists public.cost_purchases;
 drop table if exists public.cost_recipe_lines;
 drop table if exists public.cost_materials;
